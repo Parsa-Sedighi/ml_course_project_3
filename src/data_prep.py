@@ -1,11 +1,13 @@
 """Download the two Kaggle URL datasets and merge them into one labelled table.
 
-Output: data/clean/urls.csv with columns
-    url        the raw URL string
+Output: data/clean/urls.csv, one row per unique normalised URL, with columns
+    url        normalised URL (no scheme, no leading www., no trailing /,
+               lowercase host); train on this
     label      0 = benign, 1 = malicious
     source     which dataset the row came from
     orig_type  the dataset's own label (benign/defacement/phishing/malware,
                or benign/malicious), kept to break results down by attack type
+    url_raw    the URL exactly as the dataset gave it, for reference only
 
 Usage:
     python src/data_prep.py            # download (cached by kagglehub) and build
@@ -77,26 +79,74 @@ def load_malicious_benign_urls(path):
     })
 
 
+SCHEME_RE = r"^[a-zA-Z][a-zA-Z0-9+.-]*://"
+
+# Earlier sources win when the same URL appears in both: malicious_urls keeps
+# the finer attack type (defacement/phishing/malware) in orig_type.
+SOURCE_PRIORITY = ["malicious_urls", "malicious_benign_urls"]
+
+
+def normalize_urls(urls):
+    """Remove formatting that tracks the label or the dataset, not maliciousness.
+
+    In malicious_benign_urls nearly every benign URL is "https://www.<domain>"
+    while malicious ones mostly are not, and in malicious_urls benign URLs
+    usually have no scheme while malicious ones do. Left in, a model learns
+    how each dataset was collected. We strip the scheme, a leading "www.",
+    and trailing slashes, and lowercase the host (hosts are case-insensitive).
+    """
+    s = urls.astype(str).str.strip()
+    s = s.str.replace(SCHEME_RE, "", regex=True)
+    s = s.str.replace(r"(?i)^www\d*\.", "", regex=True)
+    parts = s.str.extract(r"^([^/?#]*)(.*)$")
+    s = parts[0].str.lower() + parts[1]
+    return s.str.rstrip("/")
+
+
+def deduplicate(df):
+    """Drop empty, conflicting and repeated URLs (compared after normalisation)."""
+    n0 = len(df)
+    df = df[df["url"] != ""]
+    n_empty = n0 - len(df)
+
+    # A URL labelled both benign and malicious is ambiguous: drop every copy.
+    conflict = df.groupby("url")["label"].transform("nunique") > 1
+    n_conflict_urls = df.loc[conflict, "url"].nunique()
+    df = df[~conflict]
+
+    rank = df["source"].map({s: i for i, s in enumerate(SOURCE_PRIORITY)})
+    df = df.assign(_rank=rank).sort_values("_rank", kind="stable")
+    n_within = df.duplicated(["source", "url"]).sum()
+    n_across = df.drop_duplicates(["source", "url"]).duplicated("url").sum()
+    df = df.drop_duplicates("url", keep="first").drop(columns="_rank")
+    df = df.sort_index().reset_index(drop=True)
+
+    print(f"\ndropped {n_empty:,} rows that were empty after normalisation")
+    print(f"dropped {conflict.sum():,} rows for {n_conflict_urls:,} URLs labelled both ways")
+    print(f"dropped {n_within:,} repeats within a source")
+    print(f"dropped {n_across:,} URLs already present in the other source")
+    print(f"kept {len(df):,} of {n0:,} rows")
+    return df
+
+
 def report(df):
-    print(f"\ncombined: {len(df):,} rows")
+    print(f"\nfinal: {len(df):,} unique URLs")
     print(df.groupby(["source", "orig_type", "label"]).size().to_string())
     print(f"\nlabel balance: {df['label'].value_counts().sort_index().to_dict()}")
 
-    # Duplicates are reported, not dropped: whether to dedupe (and across
-    # which split) is a modelling decision for the training script.
-    within = df.duplicated(["source", "url"]).sum()
-    per_src = df.drop_duplicates(["source", "url"])
-    across = per_src.duplicated("url").sum()
-    conflicts = (per_src.groupby("url")["label"].nunique() > 1).sum()
-    print(f"\nduplicate URLs within a source: {within:,}")
-    print(f"URLs present in both sources:   {across:,}")
-    print(f"URLs with conflicting labels:   {conflicts:,}")
-
-    # Share of URLs with an explicit scheme, per source and label. A large gap
-    # means a model could learn the dataset's formatting instead of maliciousness.
-    has_scheme = df["url"].str.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
-    print("\nshare of URLs starting with a scheme (http:// etc.):")
-    print(has_scheme.groupby([df["source"], df["label"]]).mean().round(3).to_string())
+    # Formatting left after normalisation, per source and label. A large gap
+    # between labels means a model could still learn dataset formatting.
+    raw, url = df["url_raw"], df["url"]
+    checks = {
+        "raw: scheme": raw.str.match(SCHEME_RE),
+        "raw: https://": raw.str.lower().str.startswith("https://"),
+        "clean: query string": url.str.contains(r"\?", regex=True),
+        "clean: has a path": url.str.contains("/", regex=False),
+    }
+    table = pd.DataFrame({k: v.groupby([df["source"], df["label"]]).mean()
+                          for k, v in checks.items()}).round(3)
+    print("\nshare of URLs with each property (raw = before normalisation):")
+    print(table.to_string())
 
 
 def main():
@@ -111,7 +161,12 @@ def main():
     a = load_malicious_urls(RAW_DIR / "malicious_phish.csv")
     b = load_malicious_benign_urls(RAW_DIR / "urldata.csv")
     df = pd.concat([a, b], ignore_index=True)
-    df["url"] = df["url"].astype(str).str.strip()
+    print(f"combined: {len(df):,} rows")
+
+    df.insert(0, "url_raw", df["url"].astype(str))
+    df["url"] = normalize_urls(df["url_raw"])
+    df = deduplicate(df)
+    df = df[["url", "label", "source", "orig_type", "url_raw"]]
 
     report(df)
 

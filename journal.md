@@ -1,0 +1,72 @@
+# Project journal
+
+## 2026-11-27: Project setup and data preparation
+
+### Repo layout
+- Created `data/raw/`, `data/clean/`, `src/`, `results/svm/`, `README.md`, `requirements.txt` and `.gitignore`.
+- The datasets are not committed. `src/data_prep.py` downloads them and rebuilds the clean file. The clean CSV is about 99 MB, which is close to GitHub's 100 MB file limit.
+- `src/svm_model.py` is only a placeholder for now.
+- Dependencies are kagglehub, pandas, numpy and scikit-learn, installed in a local `.venv`.
+
+### Loading and unifying labels
+Two Kaggle datasets were downloaded with kagglehub:
+
+| Source | Kaggle dataset | Rows | Labels |
+|---|---|---|---|
+| `malicious_urls` | sid321axn/malicious-urls-dataset | 651,191 | benign 428,103 · defacement 96,457 · phishing 94,111 · malware 32,520 |
+| `malicious_benign_urls` | siddharthkumar25/malicious-and-benign-urls | 450,176 | benign 345,738 · malicious 104,438 |
+
+- `malicious_urls`: benign maps to 0. Defacement, phishing and malware map to 1.
+- `malicious_benign_urls`: the text `label` and the 0/1 `result` column agree on all 450,176 rows. The script stops with an error if they ever disagree.
+- Every row keeps a `source` column and the dataset's own label in `orig_type`, so results can be broken down by attack type later.
+
+### Finding: URL formatting follows the label
+Before any model was built, a check of the raw URLs showed formatting that depends on the label:
+
+| Raw URL has... | `malicious_urls` benign / malicious | `malicious_benign_urls` benign / malicious |
+|---|---|---|
+| a scheme (`http://`) | 8% / 68% | 100% / 100% |
+| `https://` | 0.5% / 6% | 100% / 6% |
+| a `www.` prefix | 3% / 48% | 99.8% / 13% |
+| a trailing `/` | 26% / 14% | 27% / 28% |
+
+A model trained on raw URLs could separate the classes from formatting alone and learn nothing about maliciousness.
+
+**Decision:** normalise every URL by removing the scheme, a leading `www.` and any trailing `/`, and by lowercasing the host. Training uses the normalised URL in the `url` column. The original is kept in `url_raw`.
+
+**Trade-off:** `https` might carry some real signal, but in this data it mostly reflects how each dataset was collected, so it is removed.
+
+### Finding: many duplicates, revealed by normalisation
+Duplicates were looked for after normalisation, which matters because two URLs that differ only in their prefix are the same URL:
+
+- **The two datasets overlap heavily.** 340,080 of the 345,738 benign URLs in `malicious_benign_urls` are benign URLs from `malicious_urls` with `https://www.` added. Without normalisation, only 1,074 URLs had looked shared.
+- **Some URLs have both labels.** 4,273 URLs are labelled benign in one row and malicious in another. Most of them are in `malicious_urls`, which lists the same phishing URL once with `http://` as phishing and once without a scheme as benign (for example a `DANSKEBANK-DK/FRAUD` page). This is label noise in the source data.
+
+**Decisions:**
+- Drop every copy of a URL that has both labels, because the true label is not known.
+- Within a source, keep the first copy of a repeated URL.
+- When a URL is in both sources, keep the `malicious_urls` row, because its `orig_type` gives the attack type.
+
+| Step | Rows removed |
+|---|---|
+| Labelled both ways (4,273 URLs) | 8,884 |
+| Repeats within a source | 26,219 |
+| Already in the other source | 340,852 |
+| **Kept** | **725,412 of 1,101,367** |
+
+### Clean dataset (`data/clean/urls.csv`)
+725,412 unique URLs: 428,032 benign and 297,380 malicious.
+
+| Source | orig_type | Label | Rows |
+|---|---|---|---|
+| malicious_urls | benign | 0 | 422,397 |
+| malicious_urls | defacement | 1 | 95,308 |
+| malicious_urls | phishing | 1 | 87,460 |
+| malicious_urls | malware | 1 | 23,591 |
+| malicious_benign_urls | benign | 0 | 5,635 |
+| malicious_benign_urls | malicious | 1 | 91,021 |
+
+### Open issues for modelling
+- `malicious_benign_urls` is now about 94% malicious, so `source` is strongly linked to the label. Do not use it as a feature, and expect results broken down by source to differ.
+- One difference remains in the clean data. In `malicious_benign_urls`, 10% of benign URLs have a path, against 92% of its malicious URLs. It affects only about 5.6k rows, so it was left as is.
+- Next step: write `src/svm_model.py`, starting with the train/test split and the features.

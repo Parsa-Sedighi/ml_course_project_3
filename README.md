@@ -34,11 +34,31 @@ How the labels are unified:
 - `malicious_urls`: benign maps to 0. Defacement, phishing and malware map to 1.
 - `malicious_benign_urls`: the text label and the `result` column agree on every row (the script checks this and stops if they ever disagree), so `result` is the label.
 
-`data/clean/urls.csv` has 1,101,367 rows and these columns: `url`, `label`, `source`, `orig_type`. `orig_type` keeps each dataset's own label so results can be broken down by attack type. In total, 773,841 rows are benign and 327,526 are malicious.
+### URL normalisation
 
-Data quality notes (printed each time `data_prep.py` runs):
-- 10,072 URLs appear more than once within the same source, and 1,074 URLs appear in both sources. No URL has conflicting labels. Duplicates are kept for now. Remove them before the train/test split so the same URL does not end up on both sides.
-- In `malicious_benign_urls`, every URL starts with a scheme (`http://` and so on). In `malicious_urls`, 8% of benign URLs have one, against 68% of malicious URLs. A model could pick up this formatting difference instead of real signs of maliciousness. Features that depend on the scheme should be handled with care, or the scheme should be stripped.
+In the raw data, some formatting follows the label rather than maliciousness:
+
+| Raw URL has... | `malicious_urls` benign / malicious | `malicious_benign_urls` benign / malicious |
+|---|---|---|
+| a scheme (`http://`) | 8% / 68% | 100% / 100% |
+| `https://` | 0.5% / 6% | 100% / 6% |
+| a `www.` prefix | 3% / 48% | 99.8% / 13% |
+
+A model trained on raw URLs would learn how each dataset was collected. `data_prep.py` therefore removes the scheme, a leading `www.` and any trailing `/`, and lowercases the host. The `url` column holds the normalised URL (use it for training). `url_raw` keeps the original.
+
+### Deduplication
+
+Duplicates are found after normalisation, so `http://www.a.com/` and `a.com` count as the same URL.
+
+- **Conflicting labels:** 4,273 URLs are labelled benign in one row and malicious in another, and every copy of them is dropped. Most of these are in `malicious_urls`, which lists the same phishing URL twice: once with `http://` as phishing and once without a scheme as benign (for example a `DANSKEBANK-DK/FRAUD` page). This is label noise in the source data.
+- **Repeats within a source:** 26,219 rows removed.
+- **In both sources:** 340,852 rows removed. 340,080 of the 345,738 benign URLs in `malicious_benign_urls` are benign URLs from `malicious_urls` with `https://www.` added. When a URL is in both, the `malicious_urls` row is kept, because its `orig_type` carries the attack type.
+
+### Result
+
+`data/clean/urls.csv` has 725,412 unique URLs (428,032 benign, 297,380 malicious) and these columns: `url`, `label`, `source`, `orig_type`, `url_raw`. `orig_type` keeps each dataset's own label so results can be broken down by attack type.
+
+After deduplication, `malicious_benign_urls` contributes almost only malicious URLs (91,021 malicious, 5,635 benign). Do not use `source` as a feature. Expect per-source results to differ.
 
 ## Layout
 
