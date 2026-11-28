@@ -1,0 +1,8 @@
+# datasets are downloaded by src/data_prep.py, not committed
+data/raw/*
+data/clean/*
+!data/raw/.gitkeep
+!data/clean/.gitkeep
+.venv/
+__pycache__/
+*.pyc
