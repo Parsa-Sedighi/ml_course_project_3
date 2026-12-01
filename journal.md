@@ -83,3 +83,21 @@ The clean file was checked directly against the requirements: the datasets are c
 **Bug found:** one row had an empty `url`. Its raw value was binary junk containing line breaks, which the host-splitting regex did not handle, so the cleaned URL came out as missing (NaN) instead of `""` and got past the empty-row filter. A search turned up 90 raw rows containing control characters, mostly "phishing" rows in `malicious_urls`, and several are not URLs at all.
 
 **Fix:** rows with control characters are dropped as corrupt, and the regex now handles line breaks. The clean file now has 725,326 rows (428,030 benign and 297,296 malicious). The counts above were updated to match.
+
+## 2026-11-30: Train / validation / test splits
+
+Added `src/make_splits.py`, which writes `data/clean/train.csv`, `val.csv` and `test.csv`.
+
+**Decision: split by host, not by row.** 74% of URLs share a host with at least one other URL (246,016 hosts for 725,326 URLs). The largest hosts are en.wikipedia.org (13,211 URLs), youtube.com (8,630) and facebook.com (7,779). With a row-level split, a model would see most sites during training and be tested on other pages from the same sites, which overstates how well it handles unseen sites.
+
+**How:** each host goes to a split according to an MD5 hash of the host name (70% / 15% / 15% of hosts). This is deterministic, so everyone gets the same split without sharing a seed. It was checked that no host and no URL appears in more than one split.
+
+| Split | Rows | Share | Malicious |
+|---|---|---|---|
+| train | 491,183 | 67.7% | 41.5% |
+| val | 126,394 | 17.4% | 38.2% |
+| test | 107,749 | 14.9% | 42.1% |
+
+**Trade-off:** row shares and malicious rates differ slightly from an exact 70/15/15 split, because hosts are kept whole. Every attack type appears in every split (malware has the fewest test rows, at 3,578).
+
+**Not measured yet:** how much a row-level split would actually inflate scores. A quick comparison with a baseline model would show whether grouping by host matters for this data.

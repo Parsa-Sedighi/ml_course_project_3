@@ -18,6 +18,7 @@ pip install -r requirements.txt
 
 ```
 python src/data_prep.py     # download both datasets, write data/clean/urls.csv
+python src/make_splits.py   # split urls.csv into train.csv / val.csv / test.csv
 python src/svm_model.py     # train and evaluate the SVM (not written yet)
 ```
 
@@ -61,12 +62,27 @@ Duplicates are found after normalisation, so `http://www.a.com/` and `a.com` cou
 
 After deduplication, `malicious_benign_urls` contributes almost only malicious URLs (91,019 malicious, 5,635 benign). Do not use `source` as a feature. Expect per-source results to differ.
 
+### Train / validation / test splits
+
+`src/make_splits.py` writes `data/clean/train.csv`, `val.csv` and `test.csv`. They have the same columns as `urls.csv`, plus `host`. **Every model in the project should use these files**, so that results can be compared.
+
+| Split | Rows | Share | Malicious |
+|---|---|---|---|
+| train | 491,183 | 67.7% | 41.5% |
+| val | 126,394 | 17.4% | 38.2% |
+| test | 107,749 | 14.9% | 42.1% |
+
+- The split is **by host**: every URL from a site (for example all `en.wikipedia.org` pages) is in the same split. 74% of URLs share a host with another URL, so a row-level split would let a model recognise sites it trained on and report scores that are too high.
+- Hosts are assigned by a hash of the host name (70/15/15 of hosts), so the split is the same on every machine, and there is no seed to agree on. Row shares differ a little from 70/15/15 because hosts have different numbers of URLs.
+- Tune on `val`. Use `test` only for final numbers.
+
 ## Layout
 
 ```
 data/raw/        downloaded CSVs (not committed)
 data/clean/      urls.csv, the merged dataset (not committed)
 src/data_prep.py download, label unification, merge
+src/make_splits.py train / val / test split by host
 src/svm_model.py SVM model
 results/svm/     SVM outputs
 ```
