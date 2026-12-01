@@ -98,16 +98,19 @@ def normalize_urls(urls):
     s = urls.astype(str).str.strip()
     s = s.str.replace(SCHEME_RE, "", regex=True)
     s = s.str.replace(r"(?i)^www\d*\.", "", regex=True)
-    parts = s.str.extract(r"^([^/?#]*)(.*)$")
+    parts = s.str.extract(r"(?s)^([^/?#]*)(.*)$")
     s = parts[0].str.lower() + parts[1]
     return s.str.rstrip("/")
 
 
 def deduplicate(df):
-    """Drop empty, conflicting and repeated URLs (compared after normalisation)."""
+    """Drop corrupt, empty, conflicting and repeated URLs (compared after normalisation)."""
     n0 = len(df)
-    df = df[df["url"] != ""]
-    n_empty = n0 - len(df)
+    # A few rows hold binary junk (control characters, line breaks), not URLs.
+    corrupt = df["url_raw"].str.contains(r"[\x00-\x1f\x7f]", regex=True)
+    df = df[~corrupt]
+    df = df[df["url"].fillna("") != ""]
+    n_empty = n0 - corrupt.sum() - len(df)
 
     # A URL labelled both benign and malicious is ambiguous: drop every copy.
     conflict = df.groupby("url")["label"].transform("nunique") > 1
@@ -121,7 +124,8 @@ def deduplicate(df):
     df = df.drop_duplicates("url", keep="first").drop(columns="_rank")
     df = df.sort_index().reset_index(drop=True)
 
-    print(f"\ndropped {n_empty:,} rows that were empty after normalisation")
+    print(f"\ndropped {corrupt.sum():,} corrupt rows (control characters in the URL)")
+    print(f"dropped {n_empty:,} rows that were empty after normalisation")
     print(f"dropped {conflict.sum():,} rows for {n_conflict_urls:,} URLs labelled both ways")
     print(f"dropped {n_within:,} repeats within a source")
     print(f"dropped {n_across:,} URLs already present in the other source")

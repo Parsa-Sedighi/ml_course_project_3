@@ -49,24 +49,37 @@ Duplicates were looked for after normalisation, which matters because two URLs t
 
 | Step | Rows removed |
 |---|---|
+| Corrupt (control characters or binary junk in the URL) | 90 |
 | Labelled both ways (4,273 URLs) | 8,884 |
-| Repeats within a source | 26,219 |
+| Repeats within a source | 26,215 |
 | Already in the other source | 340,852 |
-| **Kept** | **725,412 of 1,101,367** |
+| **Kept** | **725,326 of 1,101,367** |
 
 ### Clean dataset (`data/clean/urls.csv`)
-725,412 unique URLs: 428,032 benign and 297,380 malicious.
+725,326 unique URLs: 428,030 benign and 297,296 malicious.
 
 | Source | orig_type | Label | Rows |
 |---|---|---|---|
-| malicious_urls | benign | 0 | 422,397 |
+| malicious_urls | benign | 0 | 422,395 |
 | malicious_urls | defacement | 1 | 95,308 |
-| malicious_urls | phishing | 1 | 87,460 |
+| malicious_urls | phishing | 1 | 87,378 |
 | malicious_urls | malware | 1 | 23,591 |
 | malicious_benign_urls | benign | 0 | 5,635 |
-| malicious_benign_urls | malicious | 1 | 91,021 |
+| malicious_benign_urls | malicious | 1 | 91,019 |
 
 ### Open issues for modelling
 - `malicious_benign_urls` is now about 94% malicious, so `source` is strongly linked to the label. Do not use it as a feature, and expect results broken down by source to differ.
 - One difference remains in the clean data. In `malicious_benign_urls`, 10% of benign URLs have a path, against 92% of its malicious URLs. It affects only about 5.6k rows, so it was left as is.
 - Next step: write `src/svm_model.py`, starting with the train/test split and the features.
+
+## 2026-11-30: Verification and corrupt rows
+
+The clean file was checked directly against the requirements: the datasets are combined, there are no duplicates, and every row is a URL with a consistent label.
+
+- Combined: both sources are present (628,672 rows from `malicious_urls` and 96,654 from `malicious_benign_urls`).
+- No duplicates: 0 repeated values in `url`.
+- Consistent labels: `label` is always 0 (benign) or 1 (malicious), and it matches `orig_type` on every row.
+
+**Bug found:** one row had an empty `url`. Its raw value was binary junk containing line breaks, which the host-splitting regex did not handle, so the cleaned URL came out as missing (NaN) instead of `""` and got past the empty-row filter. A search turned up 90 raw rows containing control characters, mostly "phishing" rows in `malicious_urls`, and several are not URLs at all.
+
+**Fix:** rows with control characters are dropped as corrupt, and the regex now handles line breaks. The clean file now has 725,326 rows (428,030 benign and 297,296 malicious). The counts above were updated to match.
