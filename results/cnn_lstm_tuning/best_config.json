@@ -1,0 +1,17 @@
+{
+  "val_f1": 0.8275734157650695,
+  "config": {
+    "input": "both",
+    "embed_dim": 64,
+    "channels": 128,
+    "kernel": 5,
+    "hidden": 128,
+    "dropout": 0.3,
+    "lr": 0.001,
+    "max_len": 200,
+    "batch_size": 512,
+    "epochs": 6,
+    "patience": 2,
+    "weight_decay": 0.0001
+  }
+}

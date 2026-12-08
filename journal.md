@@ -117,3 +117,12 @@ Added `src/cnn_lstm_model.py`, which trains and evaluates the CNN-LSTM on the sh
 - Phishing is the weakest attack type (accuracy 0.72). Many phishing and malware rows are ordinary-looking news or blog URLs, which suggests label noise in the source data as well as model limits.
 - Benign URLs with `index.php?option=com_...` paths are often flagged, because 98.8% of the 23,028 training URLs containing `index.php?option=com_` are malicious, so the model learns the pattern as a malicious signal.
 - Only one seed and one architecture were run. Tuning (filter widths, hidden size, max length) is still to do.
+
+## 2026-12-08 (later): 45 features, validation tuning, and evasion benchmark (Sam Garcia)
+
+To match the proposal's mention of 45 URL features as well as the tuning and evasion-benchmark tasks:
+
+- **45-feature extractor (`src/url_features.py`):** implemented the 20 numeric/ratio/indicator features plus top-25 TLD one-hot encoding (fitted on `train` only; `tldextract` added to `requirements.txt`). Updated `src/cnn_lstm_model.py` to support `--input char`, `--input features`, and `--input both`. Saved the earlier character-only run in `results/cnn_lstm_char_baseline/`.
+- **Validation tuning (`src/tune_cnn_lstm.py`, `results/cnn_lstm_tuning/`):** Stage 1 compared input modes on `val` (`char`: 0.8193, `features`: 0.7143, `both`: 0.8200 F1). Stage 2 swept `kernel`, `hidden`, `channels`, `lr`, `dropout`, `max_len`, and `embed_dim` around `both`, improving `val` F1 to 0.8276 with `lr=0.001` and `embed_dim=64`.
+- **Final tuned run (`results/cnn_lstm/`):** test accuracy 0.8633, precision 0.8530, recall 0.8157, F1 0.8340, FPR 0.1021 (down from 0.1220 in the char baseline), 196 s train, 3.4 s predict (~31,300 URLs/s).
+- **Evasion stress test (`src/evasion_benchmark.py`, `results/cnn_lstm/evasion.json`):** on 3,000 test URLs per perturbation, benign look-alikes had 5.9% (`typo`), 12.7% (`homoglyph`), and 31.3% (`spoof`) flagged as malicious; detected malicious URLs retained 95.7% (`typo`), 97.3% (`homoglyph`), 97.2% (`benign_padding`), and 92.6% (`brand_prefix`) detection.

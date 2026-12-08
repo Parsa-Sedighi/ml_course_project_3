@@ -20,7 +20,9 @@ pip install -r requirements.txt
 python src/data_prep.py     # download both datasets, write data/clean/urls.csv
 python src/make_splits.py   # split urls.csv into train.csv / val.csv / test.csv
 python src/svm_model.py     # train and evaluate the SVM (not written yet)
-python src/cnn_lstm_model.py  # train and evaluate the CNN-LSTM (about 3 minutes on an Apple GPU)
+python src/cnn_lstm_model.py  # train and evaluate the tuned CNN-LSTM (about 3.5 minutes on an Apple GPU)
+python src/tune_cnn_lstm.py   # optional: re-run the validation hyperparameter sweep
+python src/evasion_benchmark.py  # run the synthetic typosquatting/spoofing stress test on results/cnn_lstm
 ```
 
 `data_prep.py` copies the raw CSVs into `data/raw/`. If they are already there, run `python src/data_prep.py --no-download` to work offline.
@@ -85,32 +87,43 @@ data/clean/      urls.csv, the merged dataset (not committed)
 src/data_prep.py download, label unification, merge
 src/make_splits.py train / val / test split by host
 src/svm_model.py SVM model
-src/cnn_lstm_model.py character-level CNN-LSTM model
+src/url_features.py 45 URL features from the proposal (fit on train, used by CNN-LSTM)
+src/cnn_lstm_model.py CNN-LSTM model (char, features, or both)
+src/tune_cnn_lstm.py validation-only hyperparameter sweep for CNN-LSTM
+src/evasion_benchmark.py synthetic typosquatting and domain-spoofing stress test
 results/svm/     SVM outputs
-results/cnn_lstm/ CNN-LSTM outputs (metrics.json, history.csv, model.pt, error lists)
+results/cnn_lstm/ final tuned CNN-LSTM outputs (metrics.json, history.csv, model.pt, error lists, evasion.json)
+results/cnn_lstm_char_baseline/ initial untuned character-only baseline run
+results/cnn_lstm_tuning/ tuning.csv and best_config.json from the validation sweep
 ```
 
 ## CNN-LSTM model
 
-`src/cnn_lstm_model.py` (PyTorch) reads `train.csv`, `val.csv` and `test.csv` and writes to `results/cnn_lstm/`. `--sample 5000` runs a quick smoke test and writes to `results/cnn_lstm_smoke/` (not committed).
+`src/cnn_lstm_model.py` (PyTorch) reads `train.csv`, `val.csv` and `test.csv` and writes to `results/cnn_lstm/`. `--sample 5000` runs a quick smoke test and writes to `results/cnn_lstm_smoke/` (not committed). It supports `--input char`, `--input features` (the 45 proposal features in `src/url_features.py`), and `--input both` (both branches concatenated before the output layer).
 
-- **Input:** the normalised `url`, one id per character (letters, digits and URL punctuation; anything else is one "unknown" id), cut at 200 characters (1.8% of training URLs are longer) and padded.
-- **Layers:** embedding (32) → Conv1D (128 filters, width 5) + max-pool → Conv1D (width 3) + max-pool → bidirectional LSTM (128) → max over time → dropout → linear. 337,121 parameters.
-- **Training:** AdamW, lr 2e-3, batch 512, at most 6 epochs, early stopping on validation F1 (patience 2), seed 42. The decision threshold is chosen on `val`. `test` is used once for the final numbers.
+- **Tuned configuration (`input=both`):** combines the character-level branch (normalised `url`, cut at 200 characters, embedding dim 64) and the 45-feature branch (20 numeric/ratio/indicator features + top-25 TLD one-hot fitted on `train`). Each branch runs Conv1D (128 filters, width 5) + max-pool → Conv1D (width 3) + max-pool → bidirectional LSTM (128) → max over time, followed by dropout (0.3) and a linear output layer (674,881 parameters).
+- **Training & tuning:** AdamW, lr 1e-3, batch 512, at most 6 epochs, early stopping on validation F1 (patience 2), seed 42. Hyperparameters were selected on `val` via `src/tune_cnn_lstm.py` (Stage 1 compared `char` 0.8193, `features` 0.7143, and `both` 0.8200 val F1; Stage 2 tuned kernel, hidden, channels, lr, dropout, max_len, and embed_dim, reaching 0.8276 val F1). The decision threshold is chosen on `val`, and `test` is used once for the final numbers.
 
-### Results (test split, 107,749 URLs, threshold 0.48)
+### Results (test split, 107,749 URLs, threshold 0.49)
 
 | Metric | Value |
 |---|---|
-| Accuracy | 0.8600 |
-| Precision | 0.8326 |
-| Recall | 0.8354 |
+| Accuracy | 0.8633 |
+| Precision | 0.8530 |
+| Recall | 0.8157 |
 | F1 | 0.8340 |
-| Failure rate | 0.1400 |
-| False-positive rate | 0.1220 |
-| Training time | 149 s (5 epochs, Apple GPU via MPS) |
-| Prediction time | 2.6 s for the test set (about 41,800 URLs/s) |
+| Failure rate | 0.1367 |
+| False-positive rate | 0.1021 |
+| Training time | 196 s (5 epochs, Apple GPU via MPS) |
+| Prediction time | 3.4 s for the test set (about 31,300 URLs/s) |
 
-At the default threshold of 0.5 the results are almost the same (F1 0.8333, false-positive rate 0.1154). Accuracy by original label on test: benign 0.88 (`malicious_urls`) and 0.76 (`malicious_benign_urls`), defacement 0.87, malware 0.82, phishing 0.72. Timings depend on the machine, and GPU training is not bit-for-bit repeatable, so expect small differences between runs.
+Compared with the untuned character-only baseline (`results/cnn_lstm_char_baseline/`, accuracy 0.8600, F1 0.8340, FPR 0.1220), the tuned `both` model improves accuracy and precision (0.8530 vs 0.8326) and lowers the false-positive rate from 12.2% to 10.2%. Accuracy by original label on test: benign 0.90 (`malicious_urls`) and 0.78 (`malicious_benign_urls`), defacement 0.85, malware 0.82, phishing 0.69. Timings depend on the machine, and GPU training is not bit-for-bit repeatable, so expect small differences between runs.
 
 `false_positives.csv` and `false_negatives.csv` hold the 200 most confident errors. Benign URLs flagged as malicious are mostly CMS-style paths such as `index.php?option=com_content&view=article&id=...`. Missed phishing and malware URLs are often ordinary-looking news and blog URLs (for example cbsnews.com article paths) whose labels are hard to predict from the text of the URL alone.
+
+### Evasion stress test (`src/evasion_benchmark.py`)
+
+Synthetic perturbations on 3,000 test URLs per experiment (seed 2024, `results/cnn_lstm/evasion.json`):
+
+- **Look-alikes of benign URLs** (correctly classified benign URLs perturbed): `typo` flagged 5.9% (+0.044 mean prob), `homoglyph` flagged 12.7% (+0.089), `spoof` (e.g. `secure.paypal.com.<host>`) flagged 31.3% (+0.244).
+- **Disguised malicious URLs** (correctly detected malicious URLs perturbed, retention rate): `typo` 95.7% still detected, `homoglyph` 97.3%, `benign_padding` (`/wiki/Main_Page`) 97.2%, `brand_prefix` (`www.<brand>.com.<host>`) 92.6%.

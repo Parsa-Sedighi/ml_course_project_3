@@ -1,0 +1,150 @@
+
+[input=char] {'input': 'char', 'embed_dim': 32, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.002, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3103  val acc 0.8492  val F1 0.8033  (29s)
+  epoch 2: train loss 0.2171  val acc 0.8509  val F1 0.8034  (29s)
+  epoch 3: train loss 0.1886  val acc 0.8506  val F1 0.8066  (29s)
+  epoch 4: train loss 0.1717  val acc 0.8473  val F1 0.8047  (29s)
+  epoch 5: train loss 0.1581  val acc 0.8574  val F1 0.8189  (29s)
+  epoch 6: train loss 0.1474  val acc 0.8507  val F1 0.7908  (29s)
+  -> val F1 0.8193  acc 0.8558  FPR 0.1445
+
+[input=features] {'input': 'features', 'embed_dim': 32, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.002, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.4582  val acc 0.7591  val F1 0.6689  (7s)
+  epoch 2: train loss 0.4011  val acc 0.7798  val F1 0.7085  (7s)
+  epoch 3: train loss 0.3773  val acc 0.7841  val F1 0.7109  (7s)
+  epoch 4: train loss 0.3630  val acc 0.7802  val F1 0.6953  (7s)
+  epoch 5: train loss 0.3525  val acc 0.7818  val F1 0.7064  (7s)
+  early stopping
+  -> val F1 0.7143  acc 0.7789  FPR 0.1872
+
+[input=both] {'input': 'both', 'embed_dim': 32, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.002, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3041  val acc 0.8394  val F1 0.7980  (36s)
+  epoch 2: train loss 0.2126  val acc 0.8546  val F1 0.8056  (36s)
+  epoch 3: train loss 0.1857  val acc 0.8582  val F1 0.8200  (36s)
+  epoch 4: train loss 0.1699  val acc 0.8599  val F1 0.8157  (36s)
+  epoch 5: train loss 0.1569  val acc 0.8496  val F1 0.8078  (36s)
+  early stopping
+  -> val F1 0.8200  acc 0.8582  FPR 0.1345
+
+Stage 1 winner: input=both (val F1 0.8200)
+
+[kernel=3] {'input': 'both', 'embed_dim': 32, 'channels': 128, 'kernel': 3, 'hidden': 128, 'dropout': 0.3, 'lr': 0.002, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3173  val acc 0.8388  val F1 0.7906  (35s)
+  epoch 2: train loss 0.2240  val acc 0.8455  val F1 0.8022  (35s)
+  epoch 3: train loss 0.1951  val acc 0.8506  val F1 0.8107  (36s)
+  epoch 4: train loss 0.1789  val acc 0.8460  val F1 0.7861  (35s)
+  epoch 5: train loss 0.1654  val acc 0.8500  val F1 0.8113  (36s)
+  epoch 6: train loss 0.1547  val acc 0.8486  val F1 0.7905  (42s)
+  -> val F1 0.8113  acc 0.8496  FPR 0.1491
+
+[kernel=7] {'input': 'both', 'embed_dim': 32, 'channels': 128, 'kernel': 7, 'hidden': 128, 'dropout': 0.3, 'lr': 0.002, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.2998  val acc 0.8213  val F1 0.7827  (44s)
+  epoch 2: train loss 0.2080  val acc 0.8515  val F1 0.8078  (41s)
+  epoch 3: train loss 0.1825  val acc 0.8483  val F1 0.8058  (40s)
+  epoch 4: train loss 0.1661  val acc 0.8550  val F1 0.8062  (39s)
+  early stopping
+  -> val F1 0.8096  acc 0.8481  FPR 0.1504
+
+[hidden=64] {'input': 'both', 'embed_dim': 32, 'channels': 128, 'kernel': 5, 'hidden': 64, 'dropout': 0.3, 'lr': 0.002, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3074  val acc 0.8468  val F1 0.7987  (29s)
+  epoch 2: train loss 0.2145  val acc 0.8542  val F1 0.8105  (27s)
+  epoch 3: train loss 0.1875  val acc 0.8530  val F1 0.8090  (28s)
+  epoch 4: train loss 0.1712  val acc 0.8518  val F1 0.8026  (27s)
+  early stopping
+  -> val F1 0.8140  acc 0.8505  FPR 0.1538
+
+[hidden=256] {'input': 'both', 'embed_dim': 32, 'channels': 128, 'kernel': 5, 'hidden': 256, 'dropout': 0.3, 'lr': 0.002, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3027  val acc 0.8435  val F1 0.7871  (63s)
+  epoch 2: train loss 0.2114  val acc 0.8533  val F1 0.8059  (63s)
+  epoch 3: train loss 0.1850  val acc 0.8568  val F1 0.8055  (64s)
+  epoch 4: train loss 0.1672  val acc 0.8559  val F1 0.8150  (64s)
+  epoch 5: train loss 0.1548  val acc 0.8511  val F1 0.8078  (66s)
+  epoch 6: train loss 0.1426  val acc 0.8552  val F1 0.8039  (63s)
+  early stopping
+  -> val F1 0.8155  acc 0.8531  FPR 0.1452
+
+[channels=64] {'input': 'both', 'embed_dim': 32, 'channels': 64, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.002, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3314  val acc 0.8469  val F1 0.8022  (26s)
+  epoch 2: train loss 0.2370  val acc 0.8531  val F1 0.8070  (25s)
+  epoch 3: train loss 0.2107  val acc 0.8555  val F1 0.8018  (25s)
+  epoch 4: train loss 0.1956  val acc 0.8478  val F1 0.8062  (25s)
+  early stopping
+  -> val F1 0.8082  acc 0.8495  FPR 0.1390
+
+[channels=256] {'input': 'both', 'embed_dim': 32, 'channels': 256, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.002, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.2930  val acc 0.8208  val F1 0.7889  (64s)
+  epoch 2: train loss 0.1993  val acc 0.8522  val F1 0.8052  (64s)
+  epoch 3: train loss 0.1701  val acc 0.8397  val F1 0.7996  (65s)
+  epoch 4: train loss 0.1518  val acc 0.8462  val F1 0.7985  (67s)
+  early stopping
+  -> val F1 0.8113  acc 0.8488  FPR 0.1530
+
+[lr=0.001] {'input': 'both', 'embed_dim': 32, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.001, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3293  val acc 0.8463  val F1 0.7757  (85s)
+  epoch 2: train loss 0.2298  val acc 0.8552  val F1 0.8194  (38s)
+  epoch 3: train loss 0.1972  val acc 0.8456  val F1 0.8015  (36s)
+  epoch 4: train loss 0.1789  val acc 0.8615  val F1 0.8227  (36s)
+  epoch 5: train loss 0.1647  val acc 0.8437  val F1 0.7969  (36s)
+  epoch 6: train loss 0.1542  val acc 0.8462  val F1 0.7783  (37s)
+  early stopping
+  -> val F1 0.8229  acc 0.8601  FPR 0.1344
+  kept lr=0.001
+
+[lr=0.004] {'input': 'both', 'embed_dim': 32, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.004, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.2948  val acc 0.8393  val F1 0.7938  (36s)
+  epoch 2: train loss 0.2109  val acc 0.8547  val F1 0.8141  (38s)
+  epoch 3: train loss 0.1888  val acc 0.8575  val F1 0.8176  (38s)
+  epoch 4: train loss 0.1754  val acc 0.8557  val F1 0.8176  (41s)
+  epoch 5: train loss 0.1675  val acc 0.8592  val F1 0.8175  (40s)
+  early stopping
+  -> val F1 0.8197  acc 0.8570  FPR 0.1396
+
+[dropout=0.5] {'input': 'both', 'embed_dim': 32, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.5, 'lr': 0.001, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3316  val acc 0.8451  val F1 0.7883  (38s)
+  epoch 2: train loss 0.2310  val acc 0.8499  val F1 0.7957  (38s)
+  epoch 3: train loss 0.2000  val acc 0.8535  val F1 0.8016  (37s)
+  epoch 4: train loss 0.1816  val acc 0.8510  val F1 0.8159  (37s)
+  epoch 5: train loss 0.1677  val acc 0.8476  val F1 0.8063  (38s)
+  epoch 6: train loss 0.1565  val acc 0.8520  val F1 0.7833  (37s)
+  early stopping
+  -> val F1 0.8159  acc 0.8516  FPR 0.1544
+
+[max_len=100] {'input': 'both', 'embed_dim': 32, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.001, 'max_len': 100, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3266  val acc 0.8522  val F1 0.7997  (23s)
+  epoch 2: train loss 0.2253  val acc 0.8497  val F1 0.8000  (23s)
+  epoch 3: train loss 0.1950  val acc 0.8562  val F1 0.8136  (22s)
+  epoch 4: train loss 0.1767  val acc 0.8205  val F1 0.7930  (23s)
+  epoch 5: train loss 0.1628  val acc 0.8477  val F1 0.8029  (23s)
+  early stopping
+  -> val F1 0.8137  acc 0.8541  FPR 0.1340
+
+[max_len=300] {'input': 'both', 'embed_dim': 32, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.001, 'max_len': 300, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3261  val acc 0.8484  val F1 0.7941  (52s)
+  epoch 2: train loss 0.2253  val acc 0.8423  val F1 0.8000  (51s)
+  epoch 3: train loss 0.1958  val acc 0.8495  val F1 0.7970  (50s)
+  epoch 4: train loss 0.1770  val acc 0.8476  val F1 0.8060  (51s)
+  epoch 5: train loss 0.1633  val acc 0.8558  val F1 0.8068  (51s)
+  epoch 6: train loss 0.1519  val acc 0.8389  val F1 0.7639  (51s)
+  -> val F1 0.8098  acc 0.8511  FPR 0.1362
+
+[embed_dim=16] {'input': 'both', 'embed_dim': 16, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.001, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3459  val acc 0.8327  val F1 0.7752  (35s)
+  epoch 2: train loss 0.2416  val acc 0.8525  val F1 0.8017  (35s)
+  epoch 3: train loss 0.2078  val acc 0.8452  val F1 0.8004  (35s)
+  epoch 4: train loss 0.1894  val acc 0.8336  val F1 0.8034  (35s)
+  epoch 5: train loss 0.1741  val acc 0.8537  val F1 0.8141  (35s)
+  epoch 6: train loss 0.1633  val acc 0.8668  val F1 0.8227  (35s)
+  -> val F1 0.8233  acc 0.8652  FPR 0.1087
+
+[embed_dim=64] {'input': 'both', 'embed_dim': 64, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.001, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
+  epoch 1: train loss 0.3109  val acc 0.8463  val F1 0.8017  (41s)
+  epoch 2: train loss 0.2139  val acc 0.8608  val F1 0.8179  (41s)
+  epoch 3: train loss 0.1850  val acc 0.8518  val F1 0.8111  (40s)
+  epoch 4: train loss 0.1677  val acc 0.8697  val F1 0.8244  (40s)
+  epoch 5: train loss 0.1541  val acc 0.8530  val F1 0.8096  (40s)
+  epoch 6: train loss 0.1432  val acc 0.8447  val F1 0.7823  (39s)
+  early stopping
+  -> val F1 0.8276  acc 0.8676  FPR 0.1106
+  kept embed_dim=64
+
+Best config (val F1 0.8276): {'input': 'both', 'embed_dim': 64, 'channels': 128, 'kernel': 5, 'hidden': 128, 'dropout': 0.3, 'lr': 0.001, 'max_len': 200, 'batch_size': 512, 'epochs': 6, 'patience': 2, 'weight_decay': 0.0001}
