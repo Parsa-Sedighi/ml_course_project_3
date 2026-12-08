@@ -101,3 +101,19 @@ Added `src/make_splits.py`, which writes `data/clean/train.csv`, `val.csv` and `
 **Trade-off:** row shares and malicious rates differ slightly from an exact 70/15/15 split, because hosts are kept whole. Every attack type appears in every split (malware has the fewest test rows, at 3,578).
 
 **Not measured yet:** how much a row-level split would actually inflate scores. A quick comparison with a baseline model would show whether grouping by host matters for this data.
+
+## 2026-12-08: CNN-LSTM model (Sam Garcia)
+
+Added `src/cnn_lstm_model.py`, which trains and evaluates the CNN-LSTM on the shared host-based splits. Results are in `results/cnn_lstm/` and the README.
+
+**Decision: character-level input.** The model reads the normalised URL character by character instead of hand-made features. The convolutions pick up local patterns (odd subdomains, path tokens) and the LSTM relates them across the URL, as the proposal describes. It also gives the SVM (character n-grams) a like-for-like comparison.
+
+**Decision: PyTorch.** Added `torch` to `requirements.txt`. The model has 337k parameters and trains in about 2.5 minutes on an Apple GPU.
+
+**Result (test):** accuracy 0.860, precision 0.833, recall 0.835, F1 0.834, false-positive rate 0.122, trained in 149 s and predicts about 41,800 URLs/s. Validation F1 peaked at epoch 3 (0.814) and the model overfit afterwards, so early stopping kept epoch 3.
+
+**Observations:**
+- Scores are well below what a row-level split would probably give, because test hosts are never seen in training. The README already lists this comparison as not measured yet.
+- Phishing is the weakest attack type (accuracy 0.72). Many phishing and malware rows are ordinary-looking news or blog URLs, which suggests label noise in the source data as well as model limits.
+- Benign URLs with `index.php?option=com_...` paths are often flagged, because 98.8% of the 23,028 training URLs containing `index.php?option=com_` are malicious, so the model learns the pattern as a malicious signal.
+- Only one seed and one architecture were run. Tuning (filter widths, hidden size, max length) is still to do.

@@ -6,3 +6,4 @@ data/clean/*
 .venv/
 __pycache__/
 *.pyc
+results/cnn_lstm_smoke/

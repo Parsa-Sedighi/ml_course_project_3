@@ -1,0 +1,55 @@
+{
+  "model": "cnn_lstm",
+  "device": "mps",
+  "args": {
+    "epochs": 6,
+    "batch_size": 512,
+    "max_len": 200,
+    "lr": 0.002,
+    "patience": 2,
+    "sample": 0,
+    "seed": 42,
+    "device": "auto",
+    "out_dir": null
+  },
+  "parameters": 337121,
+  "epochs_run": 5,
+  "best_val_f1_at_0.5": 0.8137834945378916,
+  "threshold": 0.48,
+  "train_seconds": 149.14893729100004,
+  "predict_seconds": 2.576924958033487,
+  "predict_urls_per_second": 41813.01425332379,
+  "n_test": 107749,
+  "test_at_0.5": {
+    "accuracy": 0.8606576395140558,
+    "precision": 0.8390270076909319,
+    "recall": 0.8276652992810198,
+    "f1": 0.8333074275563451,
+    "failure_rate": 0.13934236048594417,
+    "false_positive_rate": 0.11537167304949765,
+    "tp": 37528,
+    "tn": 55207,
+    "fp": 7200,
+    "fn": 7814
+  },
+  "test_at_tuned_threshold": {
+    "accuracy": 0.8600358239983665,
+    "precision": 0.832589629173719,
+    "recall": 0.8353623571964184,
+    "f1": 0.8339736885561733,
+    "failure_rate": 0.13996417600163347,
+    "false_positive_rate": 0.12203759193680196,
+    "tp": 37877,
+    "tn": 54791,
+    "fp": 7616,
+    "fn": 7465
+  },
+  "accuracy_by_orig_type": {
+    "malicious_benign_urls/benign": 0.7606,
+    "malicious_benign_urls/malicious": 0.906,
+    "malicious_urls/benign": 0.8795,
+    "malicious_urls/defacement": 0.8725,
+    "malicious_urls/malware": 0.8155,
+    "malicious_urls/phishing": 0.7231
+  }
+}

@@ -20,6 +20,7 @@ pip install -r requirements.txt
 python src/data_prep.py     # download both datasets, write data/clean/urls.csv
 python src/make_splits.py   # split urls.csv into train.csv / val.csv / test.csv
 python src/svm_model.py     # train and evaluate the SVM (not written yet)
+python src/cnn_lstm_model.py  # train and evaluate the CNN-LSTM (about 3 minutes on an Apple GPU)
 ```
 
 `data_prep.py` copies the raw CSVs into `data/raw/`. If they are already there, run `python src/data_prep.py --no-download` to work offline.
@@ -84,5 +85,32 @@ data/clean/      urls.csv, the merged dataset (not committed)
 src/data_prep.py download, label unification, merge
 src/make_splits.py train / val / test split by host
 src/svm_model.py SVM model
+src/cnn_lstm_model.py character-level CNN-LSTM model
 results/svm/     SVM outputs
+results/cnn_lstm/ CNN-LSTM outputs (metrics.json, history.csv, model.pt, error lists)
 ```
+
+## CNN-LSTM model
+
+`src/cnn_lstm_model.py` (PyTorch) reads `train.csv`, `val.csv` and `test.csv` and writes to `results/cnn_lstm/`. `--sample 5000` runs a quick smoke test and writes to `results/cnn_lstm_smoke/` (not committed).
+
+- **Input:** the normalised `url`, one id per character (letters, digits and URL punctuation; anything else is one "unknown" id), cut at 200 characters (1.8% of training URLs are longer) and padded.
+- **Layers:** embedding (32) → Conv1D (128 filters, width 5) + max-pool → Conv1D (width 3) + max-pool → bidirectional LSTM (128) → max over time → dropout → linear. 337,121 parameters.
+- **Training:** AdamW, lr 2e-3, batch 512, at most 6 epochs, early stopping on validation F1 (patience 2), seed 42. The decision threshold is chosen on `val`. `test` is used once for the final numbers.
+
+### Results (test split, 107,749 URLs, threshold 0.48)
+
+| Metric | Value |
+|---|---|
+| Accuracy | 0.8600 |
+| Precision | 0.8326 |
+| Recall | 0.8354 |
+| F1 | 0.8340 |
+| Failure rate | 0.1400 |
+| False-positive rate | 0.1220 |
+| Training time | 149 s (5 epochs, Apple GPU via MPS) |
+| Prediction time | 2.6 s for the test set (about 41,800 URLs/s) |
+
+At the default threshold of 0.5 the results are almost the same (F1 0.8333, false-positive rate 0.1154). Accuracy by original label on test: benign 0.88 (`malicious_urls`) and 0.76 (`malicious_benign_urls`), defacement 0.87, malware 0.82, phishing 0.72. Timings depend on the machine, and GPU training is not bit-for-bit repeatable, so expect small differences between runs.
+
+`false_positives.csv` and `false_negatives.csv` hold the 200 most confident errors. Benign URLs flagged as malicious are mostly CMS-style paths such as `index.php?option=com_content&view=article&id=...`. Missed phishing and malware URLs are often ordinary-looking news and blog URLs (for example cbsnews.com article paths) whose labels are hard to predict from the text of the URL alone.
