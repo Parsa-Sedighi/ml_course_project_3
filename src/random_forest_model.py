@@ -10,14 +10,14 @@ from sklearn.metrics import (
     log_loss
 )
 import joblib
-from url_features import FeatureSpace
+from data_prep.url_features import FeatureSpace
 
 # Get filesystem location
 ROOT = Path(__file__).resolve().parent.parent
 CLEAN_DIR = ROOT / "data" / "clean"
 RESULT_DIR = ROOT / "results" / "random_forest"
 RESULT_FILE = RESULT_DIR / "random_forest_hyperparameters.csv"
-BEST_MODEL_DATA = RESULT_DIR / "radom_forest_best.csv"
+BEST_MODEL_DATA = RESULT_DIR / "random_forest_best.csv"
 MODEL_FILE = RESULT_DIR / "random_forest.joblib"
 BASE_PARAMS = {
     "n_estimators": 101,
@@ -28,6 +28,7 @@ BASE_PARAMS = {
     "random_state": 42,
     "n_jobs": -1
 }
+# Best Parameters Found
 # BASE_PARAMS = {
 #     "n_estimators": 601,
 #     "max_depth": 25,
@@ -138,7 +139,7 @@ def main():
 
     # Hyperparameter experiments
     experiments = {
-        "n_estimators": [201, 401, 601, 801, 1001],
+        "n_estimators": [201, 401, 601, 801, 1001, 1201],
         "max_depth": [2, 5, 10, 15, 20, 25, 30],
         "min_samples_split": [2, 4, 8, 16],
         "min_samples_leaf": [1, 2, 4],
@@ -180,7 +181,7 @@ def main():
                 best_scores = scores
                 best_loss = scores["log_loss"]
 
-        # Print overall results
+        # Print current results
         print(f"Current Best Hyperparameters: {best_params}")
         print(
             f"Current Best Model | "
@@ -189,12 +190,12 @@ def main():
             "\n\n"
         )
 
-    # Append results to output file
+    # Save validation scores to output file
     result = {
         "Dataset" : "Validation",
         **best_scores
     }
-    result_df = pd.DataFrame([best_scores])
+    result_df = pd.DataFrame([result])
     result_df.to_csv(
         BEST_MODEL_DATA,
         index = False
@@ -206,23 +207,19 @@ def main():
     # Run on test set and report results
     test_scores = evaluate_model(best_model, X_test, y_test)
 
-    # Write Features final stats to csv
+    # Append test dataset results to output file
     result = {
         "Dataset" : "Test",
-        **scores
+        **test_scores
     }
-    
     result_df = pd.DataFrame([result])
-
     result_df.to_csv(
         BEST_MODEL_DATA,
         mode = "a",
         header = not RESULT_FILE.exists(),
         index = False
     )
-
     
-
     # Print Final Results
     print("==================================================")
     print(f"Best Hyperparameters: {best_params}")
