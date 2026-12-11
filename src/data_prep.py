@@ -138,7 +138,7 @@ def report(df):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description="Download the two Kaggle URL datasets and merge them into one labelled table.")
     ap.add_argument("--no-download", action="store_true",
                     help="skip kagglehub and use the CSVs already in data/raw/")
     args = ap.parse_args()

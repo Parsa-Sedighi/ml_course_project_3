@@ -309,7 +309,7 @@ def load_checkpoint(path, device):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description="CNN-LSTM classifier for malicious URL detection.")
     ap.add_argument("--input", choices=["char", "features", "both"], default=None)
     for key in ("embed_dim", "channels", "kernel", "hidden", "max_len", "batch_size", "epochs", "patience"):
         ap.add_argument(f"--{key.replace('_', '-')}", type=int, default=None)
