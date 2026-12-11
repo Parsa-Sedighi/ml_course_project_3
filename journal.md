@@ -126,3 +126,30 @@ To match the proposal's mention of 45 URL features as well as the tuning and eva
 - **Validation tuning (`src/tune_cnn_lstm.py`, `results/cnn_lstm_tuning/`):** Stage 1 compared input modes on `val` (`char`: 0.8193, `features`: 0.7143, `both`: 0.8200 F1). Stage 2 swept `kernel`, `hidden`, `channels`, `lr`, `dropout`, `max_len`, and `embed_dim` around `both`, improving `val` F1 to 0.8276 with `lr=0.001` and `embed_dim=64`.
 - **Final tuned run (`results/cnn_lstm/`):** test accuracy 0.8633, precision 0.8530, recall 0.8157, F1 0.8340, FPR 0.1021 (down from 0.1220 in the char baseline), 196 s train, 3.4 s predict (~31,300 URLs/s).
 - **Evasion stress test (`src/evasion_benchmark.py`, `results/cnn_lstm/evasion.json`):** on 3,000 test URLs per perturbation, benign look-alikes had 5.9% (`typo`), 12.7% (`homoglyph`), and 31.3% (`spoof`) flagged as malicious; detected malicious URLs retained 95.7% (`typo`), 97.3% (`homoglyph`), 97.2% (`benign_padding`), and 92.6% (`brand_prefix`) detection.
+
+## 2026-12-11: Linear SVM on the 45 URL features (Parsa Sedighi)
+
+Added the linear SVM in `src/parsa/`: `svm_model.py`, `tune_svm.py`, `svm_figures.py` and `svm_error_analysis.py`. Results are in `results/svm/` and `results/svm_tuning/`, the README describes them, and `SVM_REPRODUCTION.md` gives the steps to reproduce them.
+
+**Decision: the proposal's 45 features, not character n-grams.** The proposal's abstract gives every model the same 45 URL features, but its SVM section planned TF-IDF character 1–5-grams. The SVM follows the abstract. It uses Sam's `src/data_prep/url_features.py` unchanged. An earlier SVM on character n-grams is kept on the branch `svm-ngrams` and is not part of these results. The final paper corrects the proposal's SVM section.
+
+**Set-up:**
+- `LinearSVC` (liblinear) with balanced class weights, seed 42. The extractor is fitted on `train` (the top 25 TLDs, and the mean and standard deviation of each column) and standardises every column.
+- `has_http` and `has_https` are 1 for only 96 training URLs (89 and 7, all malicious) and for no `val` or `test` URL, because `data_prep.py` removes the scheme. After standardising, these URLs sit 265 and 74 standard deviations from the mean. The two features were kept so that the feature set is the proposal's. Their weights end up small (0.02 and 0.005), and since both features are 0 for every `val` and `test` URL, together they shift each of those URLs' SVM scores by less than 0.001.
+- 3-fold cross-validation on `train`, grouped by host, with the extractor refitted inside each fold. The selection rule was written down before the run (see the README).
+
+**Cross-validation (87 minutes):**
+- With squared hinge loss, mean F1 is 0.6595 to 0.6597 for every C from 0.001 to 10, so the rule took the smallest, C=0.001.
+- The hinge loss scored lower (0.6399 to 0.6513) and did not converge within 5,000 iterations for C ≥ 0.01. Those fits took 85 of the 87 minutes.
+- Dropping the class weights gave 0.6576, so they stay.
+
+**Result (test, threshold 0.42 chosen on `val`):** accuracy 0.7447, precision 0.7542, recall 0.5835, F1 0.6580, false-positive rate 0.1381, ROC-AUC 0.7934. Training takes 14.5 s on a CPU. Two full runs gave identical scores. The CNN-LSTM (F1 0.8340) is ahead on every metric and every original label.
+
+**Observations:**
+- On `val`, the gap to the CNN-LSTM splits into two parts of about the same size. With the 45 features alone, the CNN-LSTM reached F1 0.7143, against the SVM's 0.6071: that part is the non-linear model. Adding the characters raised it to 0.8200: that part is what the 45 features leave out, such as words and file names.
+- Only 35% of phishing URLs are caught. In these features they look like benign URLs: short, mostly .com, often a bare domain.
+- The largest weights are the number of query parameters (towards malicious) and `.com` (towards benign). Because the features are correlated, some weights have the opposite sign to the class means, for example query length, "host is an IP address" and "several top-level-domain names in host".
+- `val` is harder than `test` (F1 0.6071). Part of the reason is that the SVM catches none of the 2,635 malware URLs on three `val` hosts (apbfiber.com, pastebin.com and toulousa.com). Without them, `val` F1 would be 0.627.
+- The label noise shows in both directions. All 100 cafm.mn test URLs are labelled benign and flagged, and 99 of them are `webscr.htm` phishing-kit pages. The most confident false positive, on 2lo.rz.pl, also looks like a phishing kit's sign-in page. The SVM misses all 318 news.cnet.com articles labelled phishing.
+
+**Not done:** the evasion benchmark was not run on the SVM. Only one split and one seed were used.

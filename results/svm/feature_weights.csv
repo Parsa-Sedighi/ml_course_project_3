@@ -1,0 +1,46 @@
+feature,label,group,weight,mean_benign,mean_malicious
+n_query_params,number of query parameters,URL structure,0.4714,0.313,0.9382
+n_path_segments,number of path segments,URL structure,0.197,2.171,1.9664
+domain_len,domain length,URL structure,0.104,9.5256,10.9088
+domain_special_ratio,"special-character ratio, domain",URL structure,0.0903,0.0046,0.0235
+n_subdomains,number of subdomains,URL structure,0.0824,0.3209,0.2575
+domain_digit_ratio,"digit ratio, domain",URL structure,0.0794,0.0145,0.0597
+tld=br,.br,top-level domain,0.0646,0.0059,0.0323
+tld=jp,.jp,top-level domain,0.0632,0.0017,0.016
+tld=nl,.nl,top-level domain,0.0496,0.001,0.0213
+tld=au,.au,top-level domain,0.0463,0.0045,0.0193
+tld_len,top-level domain length,URL structure,0.0455,2.8846,2.4825
+tld=de,.de,top-level domain,0.0319,0.0036,0.0462
+tld=it,.it,top-level domain,0.0308,0.0014,0.0178
+tld=es,.es,top-level domain,0.0296,0.0005,0.0081
+tld=ru,.ru,top-level domain,0.0229,0.0044,0.0234
+tld=gr,.gr,top-level domain,0.0227,0.0008,0.0068
+has_http,has http://,URL structure,0.0227,0.0,0.0004
+subdomain_digit_ratio,"digit ratio, subdomains",URL structure,0.0121,0.0084,0.0101
+tld=cn,.cn,top-level domain,0.0085,0.0021,0.0044
+tld=pl,.pl,top-level domain,0.0077,0.0039,0.0118
+tld=uk,.uk,top-level domain,0.0063,0.0142,0.0225
+has_https,has https://,URL structure,0.0051,0.0,0.0
+path_special_ratio,"special-character ratio, path",URL structure,0.0043,0.1533,0.1581
+tld=eu,.eu,top-level domain,0.0032,0.0013,0.0066
+tld=fr,.fr,top-level domain,0.0031,0.0018,0.0072
+tld=ro,.ro,top-level domain,0.0023,0.0019,0.0051
+tld=in,.in,top-level domain,0.0006,0.0027,0.007
+path_digit_ratio,"digit ratio, path",URL structure,-0.0014,0.0725,0.0588
+raw_ip,host is an IP address,URL structure,-0.0099,1e-04,0.0542
+tld=ua,.ua,top-level domain,-0.0148,0.0038,0.0043
+tld=info,.info,top-level domain,-0.0186,0.0043,0.0097
+subdomain_special_ratio,"special-character ratio, subdomains",URL structure,-0.0275,0.006,0.0062
+tld=vn,.vn,top-level domain,-0.037,0.0046,0.0023
+subdomain_len,subdomain length,URL structure,-0.0499,2.9281,2.1546
+tld=gov,.gov,top-level domain,-0.0667,0.0069,0.0015
+tld=edu,.edu,top-level domain,-0.0739,0.0173,0.0108
+query_digit_ratio,"digit ratio, query",URL structure,-0.076,0.0409,0.0361
+multi_tld,several top-level-domain names in host,URL structure,-0.0814,0.0463,0.0867
+tld=net,.net,top-level domain,-0.0946,0.0455,0.0492
+query_special_ratio,"special-character ratio, query",URL structure,-0.107,0.0241,0.0403
+tld=org,.org,top-level domain,-0.1252,0.063,0.0581
+tld=ca,.ca,top-level domain,-0.1344,0.0241,0.0051
+query_len,query length,URL structure,-0.1964,7.8463,17.5374
+path_len,path length,URL structure,-0.2508,32.1738,22.183
+tld=com,.com,top-level domain,-0.3813,0.7352,0.4102

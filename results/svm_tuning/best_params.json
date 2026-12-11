@@ -1,0 +1,15 @@
+{
+  "C": 0.001,
+  "loss": "squared_hinge",
+  "class_weight": "balanced",
+  "cv_best_f1_mean": 0.6595,
+  "cv_best_f1_sd": 0.0088,
+  "cv_auc_mean": 0.77,
+  "features": "45 URL features (src/data_prep/url_features.py)",
+  "rule": "highest mean F1 at each fold's best threshold; within 0.001 is a tie, which goes to the smaller C, then squared hinge; settings that fail to converge in any fold are not picked; balanced class weights unless no weights are better by more than 0.001",
+  "folds": 3,
+  "grouped_by": "host",
+  "n_train": 491183,
+  "seed": 42,
+  "minutes": 87.2
+}

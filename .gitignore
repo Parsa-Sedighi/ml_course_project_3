@@ -1,4 +1,4 @@
-# datasets are downloaded by src/data_prep.py, not committed
+# datasets are downloaded by src/data_prep/data_prep.py, not committed
 data/raw/*
 data/clean/*
 !data/raw/.gitkeep
@@ -7,3 +7,5 @@ data/clean/*
 __pycache__/
 *.pyc
 results/cnn_lstm_smoke/
+# SVM smoke-test runs (src/parsa/svm_model.py --sample)
+results/svm_smoke/

@@ -1,0 +1,80 @@
+SVM test errors at threshold 0.42: 8,621 false positives (false-positive rate 0.1381), 18,883 misses (miss rate 0.4165), F1 0.6580
+
+1. ERRORS BY HOST
+
+false positives: 8,621 URLs from 5,150 hosts; the 8 hosts with the most cover 13.5% of them
+    allegro.pl                                 318 errors,   352 test URLs (352 benign)
+    amazon.com                                 260 errors,  4649 test URLs (4,618 benign, 31 phishing)
+    census-online.us                           139 errors,   139 test URLs (139 benign)
+    syosetu.com                                135 errors,   136 test URLs (136 benign)
+    cafm.mn                                    100 errors,   100 test URLs (100 benign)
+    pro-football-reference.com                  92 errors,    99 test URLs (99 benign)
+    irecommend.ru                               66 errors,    66 test URLs (66 benign)
+    mixi.jp                                     58 errors,    58 test URLs (58 benign)
+
+misses: 18,883 URLs from 8,403 hosts; the 8 hosts with the most cover 9.9% of them
+    freewebs.com                               347 errors,   398 test URLs (347 phishing, 51 benign)
+    news.cnet.com                              318 errors,   325 test URLs (318 phishing, 7 benign)
+    onedrive.live.com                          317 errors,   345 test URLs (289 malware, 32 phishing, 24 malicious)
+    spdtextile.com                             253 errors,   253 test URLs (253 malware)
+    wired.com                                  192 errors,   213 test URLs (192 phishing, 21 benign)
+    games.groups.yahoo.com                     188 errors,   188 test URLs (188 phishing)
+    drive.google.com                           158 errors,   336 test URLs (195 malware, 100 malicious, 41 phishing)
+    virgiliogomes.com                          102 errors,   102 test URLs (102 defacement)
+
+without allegro.pl (352 test URLs): false-positive rate 0.1338, precision 0.7611, F1 0.6606
+
+2. URL PATTERNS (test split, at the chosen threshold)
+
+pattern                                               benign  flagged  malicious  missed  train % malicious
+all test URLs                                         62,407    13.8%     45,342   41.6%              41.5%
+Joomla page (index.php?option=com_)                       62    98.4%      4,626    4.0%              98.8%
+WordPress path (wp-content, wp-admin, wp-includes)       649    57.2%      1,775   55.9%              76.2%
+PHP page (.php)                                        4,229    38.0%     12,330   21.2%              75.6%
+domain only (no path or query)                         7,927    28.9%      4,747   37.6%              37.3%
+host is an IPv4 address                                    5   100.0%      2,447    0.0%              99.8%
+executable or archive (.exe, .zip, .apk, ...)            205    43.9%        899   57.6%              85.5%
+login-type word (login, account, verify, ...)          3,107    51.1%      3,469   46.5%              50.7%
+run of 5 or more digits                               19,743     8.2%      5,077   49.7%              24.1%
+
+flagged: share of the benign URLs predicted malicious; missed: share of the malicious URLs predicted benign
+
+3. DOUBTFUL LABELS
+
+'webscr' not on paypal.com, train: 4,480 URLs, 4,172 labelled benign (93.1%)
+'webscr' not on paypal.com, val  :   978 URLs,   921 labelled benign (94.2%)
+'webscr' not on paypal.com, test :   973 URLs,   929 labelled benign (95.5%); the SVM flags 56.0% of the benign ones and 36.4% of the 44 malicious ones
+
+'paypal' not on paypal.com, train: 7,738 URLs, 5,942 labelled benign (76.8%)
+'paypal' not on paypal.com, val  : 1,794 URLs, 1,484 labelled benign (82.7%)
+'paypal' not on paypal.com, test : 1,590 URLs, 1,221 labelled benign (76.8%); the SVM flags 49.4% of the benign ones and 45.5% of the 369 malicious ones
+
+'battle.net' not on battle.net, train: 4,016 URLs, 2,813 labelled benign (70.0%)
+'battle.net' not on battle.net, val  : 1,130 URLs,   863 labelled benign (76.4%)
+'battle.net' not on battle.net, test :   557 URLs,   470 labelled benign (84.4%); the SVM flags 48.5% of the benign ones and 42.5% of the 87 malicious ones
+
+benign test URLs naming PayPal or battle.net off their sites: 2,156 (3.5% of benign test URLs)
+
+4. SCORE EXPLANATIONS
+
+contribution of a feature = its standardised value in the URL x its SVM weight; score = sum of contributions + intercept
+
+2lo.rz.pl/stulecie/news/capac/be/more/safe/whit/us/visa/index.html?cmd=SignIn&co_partnerId=2&pUserId=&siteid=0&pageType=&pa1=&i1=&bshowgif=&UsingSSL=&ru=&pp=&pa2=&errmsg=&runame2lo.rz.pl/stulecie/news/capac/be/more/safe/whit/us/visa/index.html?cmd=SignIn&co_partnerId=2&pUserId=&siteid=0&pageType=&pa1=&i1=&bshowgif=&UsingSSL=&ru=&pp=&pa2=&errmsg=&runame
+    most confident false positive; labelled benign; score +2.452, probability of malicious 0.9919
+    towards benign    query length = 287 (-0.621); special-character ratio, query = 0.24 (-0.335); domain length = 2 (-0.283); path length = 57 (-0.247); subdomain length = 3 (-0.047)
+    towards malicious number of query parameters = 27 (+2.746); number of path segments = 10 (+0.524); .com = 0 (+0.468); number of subdomains = 1 (+0.122); .pl = 1 (+0.091)
+
+paulmitchellforcongress.com/wp-content/languages/login.php?=
+    most confident miss; labelled phishing; score -1.232, probability of malicious 0.0465
+    towards benign    special-character ratio, query = 1.00 (-1.576); .com = 1 (-0.312); path length = 31 (-0.130); number of subdomains = 0 (-0.038); special-character ratio, domain = 0.00 (-0.026)
+    towards malicious number of query parameters = 1 (+0.393); domain length = 23 (+0.202); number of path segments = 3 (+0.147); .org = 0 (+0.032); digit ratio, query = 0.00 (+0.026)
+
+mery-fashions.com/r0x/pp2/paypal.com.cgibin.webscr.cmd.login.submit.dispatch.login/5885d80a13c0db1f8e263663d3faee8d0288a7fd2903afb85a5540fd442543d01
+    labelled phishing, a PayPal phishing-kit page; labelled phishing; score -0.301, probability of malicious 0.2610
+    towards benign    path length = 131 (-0.409); .com = 1 (-0.312); number of query parameters = 0 (-0.226); number of subdomains = 0 (-0.038); digit ratio, domain = 0.00 (-0.019)
+    towards malicious number of path segments = 4 (+0.230); special-character ratio, domain = 0.08 (+0.136); query length = 0 (+0.099); domain length = 13 (+0.077); special-character ratio, query = 0.00 (+0.050)
+
+itau.com.br.parceriasdesucesso.com.br/index.html
+    labelled benign, imitates a Brazilian bank; labelled benign; score +0.650, probability of malicious 0.7274
+    towards benign    several top-level-domain names in host = 1 (-0.314); number of query parameters = 0 (-0.226); special-character ratio, subdomains = 0.18 (-0.173); number of path segments = 1 (-0.111); subdomain length = 11 (-0.103)
+    towards malicious .br = 1 (+0.492); .com = 0 (+0.468); number of subdomains = 3 (+0.282); domain length = 18 (+0.148); query length = 0 (+0.099)

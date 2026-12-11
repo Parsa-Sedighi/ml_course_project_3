@@ -1,0 +1,17 @@
+grouping,group,urls,malicious_share,accuracy,false_positive_rate,miss_rate
+attack type,malicious_benign_urls/benign,823,0.0,0.6476,0.3524,
+attack type,malicious_benign_urls/malicious,13682,1.0,0.5143,,0.4857
+attack type,malicious_urls/benign,61584,0.0,0.8647,0.1353,
+attack type,malicious_urls/defacement,15111,1.0,0.804,,0.196
+attack type,malicious_urls/malware,3578,1.0,0.7521,,0.2479
+attack type,malicious_urls/phishing,12971,1.0,0.3532,,0.6468
+URL length,1-20 chars,10471,0.479,0.6335,0.2911,0.4486
+URL length,21-40 chars,35867,0.4476,0.7163,0.1113,0.4964
+URL length,41-80 chars,40854,0.3589,0.7846,0.0921,0.4357
+URL length,81-160 chars,17511,0.4439,0.7833,0.1989,0.239
+URL length,over 160 chars,3046,0.6031,0.7052,0.397,0.2275
+URL shape,domain only,12674,0.3745,0.6782,0.2891,0.3764
+URL shape,"has a path, no query",73316,0.3868,0.7572,0.0791,0.5022
+URL shape,has a query string,21759,0.5624,0.7414,0.291,0.2333
+host is an IP address,no,105297,0.4074,0.7388,0.1381,0.4402
+host is an IP address,yes,2452,0.998,0.998,1.0,0.0
