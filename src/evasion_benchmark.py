@@ -1,34 +1,3 @@
-"""Evasion stress test for the trained CNN-LSTM (typosquatting and domain spoofing).
-
-The proposal claims the CNN-LSTM adapts to evasion tactics such as
-typosquatting and domain spoofing. The datasets have no such labels, so this
-script builds synthetic variants of real test-split URLs and measures how the
-model reacts. Everything is seeded and uses the test split only (the model was
-tuned on validation).
-
-Experiment A, "look-alikes of benign sites": take benign test URLs the model
-already calls benign, make a look-alike, and report how many are now flagged
-malicious. Higher is better. The originals score 0% by construction.
-    typo        one edit in the domain name (swap, drop, repeat or neighbouring key)
-    homoglyph   look-alike characters in the domain (o->0, l->1, i->1, e->3, s->5)
-    spoof       a well-known brand put in front of the real host
-                (secure.paypal.com.<host>/...), the usual domain-spoofing pattern
-
-Experiment B, "evasion of detected malicious sites": take malicious test URLs the
-model already detects and disguise them, then report how many are still detected
-(retention). Higher is better.
-    typo, homoglyph   as above
-    benign padding    a harmless-looking path appended (/wiki/Main_Page)
-    brand prefix      a trusted brand put in front of the host (www.google.com.<host>/...)
-
-A synthetic typo of a benign site is not guaranteed to be malicious in the
-real world, so treat experiment A as a sensitivity test, not as accuracy.
-
-Usage:
-    python src/evasion_benchmark.py                        # results/cnn_lstm
-    python src/evasion_benchmark.py results/cnn_lstm_both  # another model folder
-"""
-
 import json
 import random
 import re

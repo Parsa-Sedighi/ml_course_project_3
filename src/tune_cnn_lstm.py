@@ -1,19 +1,3 @@
-"""Hyperparameter search for the CNN-LSTM, using the validation split only.
-
-Stage 1 compares the three input modes (char, features, both) with the same
-starting settings. Stage 2 then tunes the winning mode one setting at a time:
-for each setting, try the alternative values, and keep a new value only if it
-beats the current best validation F1 by more than MIN_GAIN (so single-seed
-noise is not chased). The test split is never scored here.
-
-Score = F1 on the validation split at the best validation threshold.
-
-Output (results/cnn_lstm_tuning/): tuning.csv (every run) and best_config.json.
-
-Usage:
-    python src/tune_cnn_lstm.py
-"""
-
 import json
 import time
 from pathlib import Path

@@ -1,20 +1,3 @@
-"""Split data/clean/urls.csv into train / validation / test sets by host.
-
-Every URL from the same host (e.g. all en.wikipedia.org pages) goes to the
-same split. 74% of URLs share a host with another URL, so a row-level random
-split would let a model recognise sites it saw in training and overstate how
-well it generalises.
-
-The split is decided by a hash of the host, so it is deterministic: no seed,
-and the same host always lands in the same split for everyone on the team.
-
-Output: data/clean/train.csv, val.csv, test.csv with the columns of urls.csv
-plus `host`.
-
-Usage:
-    python src/make_splits.py        # run after src/data_prep.py
-"""
-
 import hashlib
 from pathlib import Path
 

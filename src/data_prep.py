@@ -1,19 +1,3 @@
-"""Download the two Kaggle URL datasets and merge them into one labelled table.
-
-Output: data/clean/urls.csv, one row per unique normalised URL, with columns
-    url        normalised URL (no scheme, no leading www., no trailing /,
-               lowercase host); train on this
-    label      0 = benign, 1 = malicious
-    source     which dataset the row came from
-    orig_type  the dataset's own label (benign/defacement/phishing/malware,
-               or benign/malicious), kept to break results down by attack type
-    url_raw    the URL exactly as the dataset gave it, for reference only
-
-Usage:
-    python src/data_prep.py            # download (cached by kagglehub) and build
-    python src/data_prep.py --no-download   # use CSVs already in data/raw/
-"""
-
 import argparse
 import shutil
 from pathlib import Path

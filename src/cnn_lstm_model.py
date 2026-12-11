@@ -1,30 +1,3 @@
-"""CNN-LSTM classifier for malicious URL detection (Sam Garcia's model).
-
-Reads the shared splits data/clean/train.csv, val.csv and test.csv (built by
-src/data_prep.py and src/make_splits.py) and writes results to results/cnn_lstm/.
-
-Three input modes (--input):
-    char      the normalised URL, one id per character
-    features  the 45 URL features from the proposal (src/url_features.py),
-              treated as a sequence of 45 values
-    both      both branches side by side, joined before the output layer
-
-Each branch is: Conv1D + MaxPool (local patterns) -> Conv1D + MaxPool
--> bidirectional LSTM (how those patterns relate along the sequence)
--> max over time. The branch outputs go through Dropout and a Linear layer.
-
-Training uses the train split. Early stopping and the decision threshold are
-chosen on the validation split, and the test split is only used for the final
-numbers. Metrics match the rest of the project: accuracy, precision, recall,
-F1, failure rate, false-positive rate, training time and prediction time.
-Hyperparameters were chosen with src/tune_cnn_lstm.py (validation split only).
-
-Usage:
-    python src/cnn_lstm_model.py                    # full run with the tuned settings
-    python src/cnn_lstm_model.py --input features   # override any setting
-    python src/cnn_lstm_model.py --sample 5000      # quick smoke test, writes to results/cnn_lstm_smoke/
-"""
-
 import argparse
 import json
 import random

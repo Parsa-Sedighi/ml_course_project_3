@@ -1,27 +1,3 @@
-"""The 45 URL features from the project proposal (section 2.1.1).
-
-Works on the normalised `url` column (no scheme, no leading www.). 20 numeric
-features plus a one-hot encoding of the 25 most common top-level domains:
-
-    lengths and counts (8)   top-level domain length, domain length, number of
-                             subdomains, subdomain length, number of path
-                             segments, path length, query length, number of
-                             query parameters
-    ratios (8)               digit ratio and special-character ratio for the
-                             domain, subdomains, path and query
-    indicators (4)           has https, has http, several top-level-domain
-                             names in the host (e.g. paypal.com.evil.ru), host
-                             is a raw IP address
-    top-25 TLD one-hot (25)  fitted on the training split only
-
-Note on has_https / has_http: data_prep.py removes the scheme on purpose
-(scheme usage follows how each dataset was collected, not maliciousness), so
-on the clean data both columns are almost always 0 (96 of 491,183 training
-rows, all malicious, have a second scheme left after normalisation, e.g.
-"http://https://..."). They are kept so the feature vector has the 45 columns
-the proposal describes.
-"""
-
 import re
 
 import numpy as np
@@ -31,15 +7,16 @@ import tldextract
 _EXTRACT = tldextract.TLDExtract(suffix_list_urls=())  # bundled list, no network
 
 NUMERIC_NAMES = [
-    "tld_len", "domain_len", "n_subdomains", "subdomain_len",
-    "n_path_segments", "path_len", "query_len", "n_query_params",
+    "url_len", "tld_len", "domain_len", "n_subdomains", "subdomain_len",
+    "n_path_segments", "path_len", "query_len", "n_query_params", "n_redirects",
+    "url_digit_ratio", "url_special_ratio",
     "domain_digit_ratio", "domain_special_ratio",
     "subdomain_digit_ratio", "subdomain_special_ratio",
     "path_digit_ratio", "path_special_ratio",
     "query_digit_ratio", "query_special_ratio",
     "has_https", "has_http", "multi_tld", "raw_ip",
 ]
-N_COUNT_COLUMNS = 8  # the first 8 columns are lengths/counts and get log1p
+N_COUNT_COLUMNS = 10  # the first 10 columns are lengths/counts and get log1p
 N_TLDS = 25
 
 # Labels that are top-level domains or common second-level labels. Two or more
@@ -89,15 +66,18 @@ def extract(urls):
         if host not in host_cache:
             host_cache[host] = _host_features(host)
         (tld_len, dom_len, n_sub, sub_len, d_dig, d_spe, s_dig, s_spe, multi, ip), tld = host_cache[host]
+        u_dig, u_spe = _ratios(url)
         p_dig, p_spe = _ratios(path)
         q_dig, q_spe = _ratios(query)
         segments = sum(1 for s in path.split("/") if s)
         n_params = len(query.split("&")) if query else 0
+        # Static proxy for URL redirects: embedded '//' sequences in the normalised URL.
+        n_redirects = url.count("//")
         has_https = int(url.startswith("https://"))
         has_http = int(url.startswith("http://"))
         rows.append((
-            tld_len, dom_len, n_sub, sub_len, segments, len(path), len(query), n_params,
-            d_dig, d_spe, s_dig, s_spe, p_dig, p_spe, q_dig, q_spe,
+            len(url), tld_len, dom_len, n_sub, sub_len, segments, len(path), len(query), n_params, n_redirects,
+            u_dig, u_spe, d_dig, d_spe, s_dig, s_spe, p_dig, p_spe, q_dig, q_spe,
             has_https, has_http, multi, ip,
         ))
         tlds.append(tld)
