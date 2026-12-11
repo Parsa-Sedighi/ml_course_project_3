@@ -31,34 +31,34 @@ pip install -r requirements.txt
 `data/raw/` and `data/clean/` are not committed to Git, so generate them locally:
 
 ```bash
-python src/data_prep.py      # downloads both Kaggle datasets via kagglehub, normalizes, and writes data/clean/urls.csv
-python src/make_splits.py    # creates deterministic host-based train.csv, val.csv, test.csv
+python src/data_prep/data_prep.py      # downloads both Kaggle datasets via kagglehub, normalizes, and writes data/clean/urls.csv
+python src/data_prep/make_splits.py    # creates deterministic host-based train.csv, val.csv, test.csv
 ```
 
-> If `kagglehub` prompts for authentication, configure a Kaggle API token per the `kagglehub` documentation. If the raw CSVs are already in `data/raw/`, pass `--no-download` to `src/data_prep.py`.
+> If `kagglehub` prompts for authentication, configure a Kaggle API token per the `kagglehub` documentation. If the raw CSVs are already in `data/raw/`, pass `--no-download` to `src/data_prep/data_prep.py`.
 
 ## 3. Train & Evaluate the Tuned CNN–LSTM
 
 Run the tuned dual-branch (`input=both`) model with the default seed (`42`) and automatic device selection (`mps` on Apple Silicon, `cuda` on NVIDIA GPU, or `cpu` fallback):
 
 ```bash
-python src/cnn_lstm_model.py
+python src/sam/cnn_lstm_model.py
 ```
 
 - **Quick smoke test (optional):**
   ```bash
-  python src/cnn_lstm_model.py --sample 5000
+  python src/sam/cnn_lstm_model.py --sample 5000
   ```
   Writes to `results/cnn_lstm_smoke/` without overwriting `results/cnn_lstm/`.
 
 - **Override device if needed:**
   ```bash
-  python src/cnn_lstm_model.py --device cpu   # or cuda, mps, auto
+  python src/sam/cnn_lstm_model.py --device cpu   # or cuda, mps, auto
   ```
 
 - **Re-run the validation hyperparameter sweep (optional):**
   ```bash
-  python src/tune_cnn_lstm.py
+  python src/sam/tune_cnn_lstm.py
   ```
   Writes `tuning.csv` and `best_config.json` to `results/cnn_lstm_tuning/`.
 
@@ -67,7 +67,7 @@ python src/cnn_lstm_model.py
 Evaluate the trained model on synthetic typosquatting, homoglyph, benign-padding, and brand-prefix spoofing variants of the test split:
 
 ```bash
-python src/evasion_benchmark.py
+python src/sam/evasion_benchmark.py
 ```
 
 ## 5. Expected Outputs

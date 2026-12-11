@@ -1,6 +1,7 @@
 import argparse
 import json
 import random
+import sys
 import time
 from pathlib import Path
 
@@ -9,9 +10,11 @@ import pandas as pd
 import torch
 from torch import nn
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src" / "data_prep"))
+
 from url_features import FeatureSpace
 
-ROOT = Path(__file__).resolve().parent.parent
 CLEAN_DIR = ROOT / "data" / "clean"
 
 # Characters get ids 2..; 0 is padding and 1 is "any other character".

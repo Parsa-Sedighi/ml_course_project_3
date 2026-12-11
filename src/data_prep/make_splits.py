@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 CLEAN_DIR = ROOT / "data" / "clean"
 
 # Share of hosts in each split, in this order. Row shares come out close to

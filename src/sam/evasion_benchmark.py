@@ -8,6 +8,9 @@ import numpy as np
 import pandas as pd
 import torch
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src" / "data_prep"))
+
 from cnn_lstm_model import ROOT, Splits, load_checkpoint, pick_device, predict_proba
 from url_features import _EXTRACT
 

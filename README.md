@@ -17,12 +17,12 @@ pip install -r requirements.txt
 ## Running
 
 ```
-python src/data_prep.py     # download both datasets, write data/clean/urls.csv
-python src/make_splits.py   # split urls.csv into train.csv / val.csv / test.csv
+python src/data_prep/data_prep.py     # download both datasets, write data/clean/urls.csv
+python src/data_prep/make_splits.py   # split urls.csv into train.csv / val.csv / test.csv
 python src/svm_model.py     # train and evaluate the SVM (not written yet)
-python src/cnn_lstm_model.py  # train and evaluate the tuned CNN-LSTM (about 3.5 minutes on an Apple GPU)
-python src/tune_cnn_lstm.py   # optional: re-run the validation hyperparameter sweep
-python src/evasion_benchmark.py  # run the synthetic typosquatting/spoofing stress test on results/cnn_lstm
+python src/sam/cnn_lstm_model.py  # train and evaluate the tuned CNN-LSTM (about 3.5 minutes on an Apple GPU)
+python src/sam/tune_cnn_lstm.py   # optional: re-run the validation hyperparameter sweep
+python src/sam/evasion_benchmark.py  # run the synthetic typosquatting/spoofing stress test on results/cnn_lstm
 ```
 
 `data_prep.py` copies the raw CSVs into `data/raw/`. If they are already there, run `python src/data_prep.py --no-download` to work offline.
@@ -84,13 +84,13 @@ After deduplication, `malicious_benign_urls` contributes almost only malicious U
 ```
 data/raw/        downloaded CSVs (not committed)
 data/clean/      urls.csv, the merged dataset (not committed)
-src/data_prep.py download, label unification, merge
-src/make_splits.py train / val / test split by host
+src/data_prep/data_prep.py download, label unification, merge
+src/data_prep/make_splits.py train / val / test split by host
 src/svm_model.py SVM model
-src/url_features.py 45 URL features from the proposal (fit on train, used by CNN-LSTM)
-src/cnn_lstm_model.py CNN-LSTM model (char, features, or both)
-src/tune_cnn_lstm.py validation-only hyperparameter sweep for CNN-LSTM
-src/evasion_benchmark.py synthetic typosquatting and domain-spoofing stress test
+src/data_prep/url_features.py 45 URL features from the proposal (fit on train, used by CNN-LSTM)
+src/sam/cnn_lstm_model.py CNN-LSTM model (char, features, or both)
+src/sam/tune_cnn_lstm.py validation-only hyperparameter sweep for CNN-LSTM
+src/sam/evasion_benchmark.py synthetic typosquatting and domain-spoofing stress test
 results/svm/     SVM outputs
 results/cnn_lstm/ final tuned CNN-LSTM outputs (metrics.json, history.csv, model.pt, error lists, evasion.json)
 results/cnn_lstm_char_baseline/ initial untuned character-only baseline run
