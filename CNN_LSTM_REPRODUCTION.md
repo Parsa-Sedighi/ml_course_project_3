@@ -74,10 +74,10 @@ python src/evasion_benchmark.py
 
 All final artifacts are written to `results/cnn_lstm/`:
 
-- `metrics.json` — test metrics at threshold `0.5` and tuned threshold (`0.49`), confusion-matrix counts (`tp`, `tn`, `fp`, `fn`), `accuracy_by_orig_type`, and training/prediction timings
-- `history.csv` — per-epoch training loss and validation metrics
-- `model.pt` — saved PyTorch checkpoint + fitted `FeatureSpace` state
-- `false_positives.csv` / `false_negatives.csv` — misclassified test URLs
-- `evasion.json` / `evasion_examples.csv` — evasion benchmark results
+- `metrics.json` - test metrics at threshold `0.5` and tuned threshold (`0.49`), confusion-matrix counts (`tp`, `tn`, `fp`, `fn`), `accuracy_by_orig_type`, and training/prediction timings
+- `history.csv` - per-epoch training loss and validation metrics
+- `model.pt` - saved PyTorch checkpoint + fitted `FeatureSpace` state
+- `false_positives.csv` / `false_negatives.csv` - misclassified test URLs
+- `evasion.json` / `evasion_examples.csv` - evasion benchmark results
 
 > Training and inference speeds depend on hardware, and GPU runs may vary slightly across devices and drivers, so exact floating-point metrics may differ slightly from the Apple MPS run recorded in `results/cnn_lstm/metrics.json`.
