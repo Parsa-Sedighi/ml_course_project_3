@@ -227,7 +227,7 @@ Correlated features share the evidence. A weight is the effect of its feature wi
 
 Because `test` has the same noise, a model that learns it scores higher on test. The labels were left as they are, so that every model is compared on the same data, and the report lists the noise as a limitation.
 
-## Libraries and generative AI
+## Libraries
 
 **Libraries.** The data preparation and the SVM use pandas, numpy, scikit-learn (`LinearSVC`, Platt calibration, grouped cross-validation, metrics), tldextract (through `src/data_prep/url_features.py`, to split a host into subdomain, domain and top-level domain), matplotlib (figures), joblib (saving the model) and kagglehub (downloading the datasets). The versions used for the SVM are under "Hardware and versions" above, and the references are in `report/svm_references.bib`. The CNN-LSTM also uses PyTorch.
 
