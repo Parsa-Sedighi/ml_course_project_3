@@ -2,7 +2,7 @@
 
 **Meelod Hassan · CS 549 Group 3**
 
-The [classifier](logistic_regression.py) uses 45 features extracted from URL text to predict a binary label (`0` = benign, `1` = malicious). Run the commands below from the repository root, the directory containing `src/` and `data/`. They work in a macOS or Linux terminal, including the VS Code terminal.
+The [classifier](src/meelod/logistic_regression.py) uses 45 features extracted from URL text to predict a binary label (`0` = benign, `1` = malicious). Run the commands below from the repository root, the directory containing `src/` and `data/`. They work in a macOS or Linux terminal, including the VS Code terminal.
 
 **Already have the environment and the team's three split CSVs?** This command trains the model and runs the held-out test.
 
@@ -22,15 +22,15 @@ source .venv/bin/activate
 python -m pip install numpy==2.5.5 pandas==3.1.2 scikit-learn==1.10.0 tldextract==5.4.0 kagglehub==1.0.3
 ```
 
-If you already cloned the repository, open a terminal in that copy and start with the virtual environment commands. The reference code revision is [`952615b`](https://github.com/Parsa-Sedighi/ml_course_project_3/tree/952615b). To reproduce that revision in a fresh clone, run `git checkout 952615b` after entering the repository.
+If you already cloned the repository, open a terminal in that copy and start with the virtual environment commands.
 
 ## 2. Prepare the data
 
 **Download from Kaggle.** These commands fetch both datasets, clean the URLs, and generate the splits.
 
 ```bash
-python src/data_prep.py
-python src/make_splits.py
+python src/data_prep/data_prep.py
+python src/data_prep/make_splits.py
 ```
 
 **Use existing CSVs.** Put `malicious_phish.csv` and `urldata.csv` in `data/raw/`. If you extracted both files into your Downloads folder, this sequence copies them and builds the same splits.
@@ -38,8 +38,8 @@ python src/make_splits.py
 ```bash
 mkdir -p data/raw
 cp ~/Downloads/malicious_phish.csv ~/Downloads/urldata.csv data/raw/
-python src/data_prep.py --no-download
-python src/make_splits.py
+python src/data_prep/data_prep.py --no-download
+python src/data_prep/make_splits.py
 ```
 
 The first script cleans and deduplicates the combined dataset to 725,326 unique URLs. The second assigns each host to one split. Check its printed row counts against this table before comparing model scores.
@@ -83,7 +83,7 @@ python -i -m src.meelod.logistic_regression
 When the Python prompt (`>>>`) appears, paste the following lines. Replace the example with your URL. This uses the project's normalization and reads the URL as text without visiting the address.
 
 ```python
-from src.data_prep import normalize_urls
+from src.data_prep.data_prep import normalize_urls
 url = "https://www.example.org/guide/"
 normalized = normalize_urls(pd.Series([url]))
 probability = model.predict_proba(features.transform(normalized))[0, 1]

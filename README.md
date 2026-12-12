@@ -19,6 +19,7 @@ pip install -r requirements.txt
 ```
 python src/data_prep/data_prep.py     # download both datasets, write data/clean/urls.csv
 python src/data_prep/make_splits.py   # split urls.csv into train.csv / val.csv / test.csv
+python -m src.meelod.logistic_regression  # logistic regression: train, compare validation thresholds and score the test set
 python src/parsa/svm_model.py     # SVM on the 45 URL features: train, calibrate and pick the threshold on val, score test (under a minute on a CPU)
 python src/parsa/svm_error_analysis.py  # optional: the error breakdowns quoted in the report, from the saved model (under a minute)
 python src/parsa/tune_svm.py      # optional: grouped cross-validation for the SVM (about 90 minutes; its results are committed)
@@ -30,6 +31,7 @@ python src/sam/evasion_benchmark.py  # run the synthetic typosquatting/spoofing 
 `data_prep.py` copies the raw CSVs into `data/raw/`. If they are already there, run `python src/data_prep/data_prep.py --no-download` to work offline.
 
 Step-by-step instructions, with the output to expect:
+- [LOGISTIC_REGRESSION_REPRODUCTION.md](LOGISTIC_REGRESSION_REPRODUCTION.md) for logistic regression
 - [SVM_REPRODUCTION.md](SVM_REPRODUCTION.md) for the SVM
 - [CNN_LSTM_REPRODUCTION.md](CNN_LSTM_REPRODUCTION.md) for the CNN-LSTM
 - [RANDOM_FOREST_REPRODUCTION.md](RANDOM_FOREST_REPRODUCTION.md) for the Random Forest

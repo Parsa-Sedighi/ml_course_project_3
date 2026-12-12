@@ -2,7 +2,7 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 
-from src.url_features import FeatureSpace
+from src.data_prep.url_features import FeatureSpace
 from time import perf_counter
 
 
