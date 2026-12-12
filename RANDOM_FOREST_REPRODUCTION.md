@@ -51,3 +51,4 @@ All final artifacts are written to `results/random_forest/`:
 - `random_forest_best.csv` - output metrics of acuracy, precision, recall, F1 score, and cross entropy loss for validation and testing datasets on the best model
 - `random_forest_hyperparameters.csv` - ouput metrics of acuracy, precision, recall, F1 score, and cross entropy loss on the validation set for each hyperparameter tuning
 - `random_forest.joblib` - stored parameters for the classifier using joblib which can be used to run the model with other scripts
+    - This is not included in the github as the file is 1.5 GB in size

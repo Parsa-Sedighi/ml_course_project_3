@@ -29,7 +29,10 @@ python src/sam/evasion_benchmark.py  # run the synthetic typosquatting/spoofing 
 
 `data_prep.py` copies the raw CSVs into `data/raw/`. If they are already there, run `python src/data_prep/data_prep.py --no-download` to work offline.
 
-Step-by-step instructions, with the output to expect: [SVM_REPRODUCTION.md](SVM_REPRODUCTION.md) for the SVM and [CNN_LSTM_REPRODUCTION.md](CNN_LSTM_REPRODUCTION.md) for the CNN-LSTM.
+Step-by-step instructions, with the output to expect:
+- [SVM_REPRODUCTION.md](SVM_REPRODUCTION.md) for the SVM
+- [CNN_LSTM_REPRODUCTION.md](CNN_LSTM_REPRODUCTION.md) for the CNN-LSTM
+- [RANDOM_FOREST_REPRODUCTION.md](RANDOM_FOREST_REPRODUCTION.md) for the Random Forest
 
 ## Data
 
