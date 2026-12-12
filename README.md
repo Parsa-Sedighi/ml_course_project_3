@@ -432,3 +432,7 @@ Because `test` has the same noise, a model that learns it scores higher on test.
 ## Libraries
 
 The data preparation and the models use pandas and numpy, scikit-learn (`LogisticRegression`, `LinearSVC` with Platt calibration and grouped cross-validation, `RandomForestClassifier`, and the metrics), PyTorch (the CNN-LSTM), tldextract (through `src/data_prep/url_features.py`, to split a host into subdomain, domain and top-level domain), matplotlib (the SVM's figures), joblib (saving the SVM and the random forest) and kagglehub (downloading the datasets). The versions are in [step 1](#1-set-up), and the references are in the report.
+
+## AI Use
+
+AI was used to help generate parts of markdown files along with some syntax review.
