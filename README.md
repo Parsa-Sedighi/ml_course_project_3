@@ -1,40 +1,263 @@
 # ml_course_project_3: Malicious URL detection
 
-We classify URLs as benign (0) or malicious (1) using two public Kaggle datasets.
+CS549 Group 3: Seth Blanchard, Sam Garcia, Parsa Sedighi and Meelod Hassan.
 
-## Setup
+We classify URLs as benign (0) or malicious (1) with four models: logistic regression, a linear SVM and a random forest on 45 features extracted from each URL, and a CNN-LSTM that reads the URL's characters as well as the same 45 features. The data comes from two public Kaggle datasets, merged into 725,326 unique URLs and split by host into training, validation and test sets.
 
-Python 3.11 or later.
+This README is a complete guide to reproducing all four models from a fresh copy of the project. Each model also has its own guide with more detail (see [Detailed guides](#detailed-guides)).
+
+**Contents**
+- [Results you should get](#results-you-should-get)
+- [Before you start](#before-you-start)
+- [1. Set up](#1-set-up)
+- [2. Build the data](#2-build-the-data)
+- [3. Logistic regression (Meelod Hassan)](#3-logistic-regression-meelod-hassan)
+- [4. Linear SVM (Parsa Sedighi)](#4-linear-svm-parsa-sedighi)
+- [5. Random forest (Seth Blanchard)](#5-random-forest-seth-blanchard)
+- [6. CNN-LSTM (Sam Garcia)](#6-cnn-lstm-sam-garcia)
+- [7. Check your results](#7-check-your-results)
+- [8. If your numbers differ](#8-if-your-numbers-differ)
+- [Detailed guides](#detailed-guides) · [Project layout](#project-layout)
+- Project details: [Data](#data) · [CNN-LSTM model](#cnn-lstm-model) · [SVM model](#svm-model) · [Known label noise](#known-label-noise) · [Libraries](#libraries)
+
+## Results you should get
+
+Every model is trained on `train`, tuned on `val` and scored once on `test`: 107,749 URLs from hosts that never appear in training.
+
+| Model (author) | Command | Time on a CPU | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|
+| Logistic regression (Meelod Hassan) | `python -m src.meelod.logistic_regression` | 20 s | 0.7413 | 0.7503 | 0.5773 | 0.6526 |
+| Linear SVM (Parsa Sedighi) | `python src/parsa/svm_model.py` | 30 s | 0.7447 | 0.7542 | 0.5835 | 0.6580 |
+| Random forest (Seth Blanchard) | `python src/random_forest_model.py` | 11 min | 0.8005 | 0.8026 | 0.6975 | 0.7464 |
+| CNN-LSTM (Sam Garcia) | `python src/sam/cnn_lstm_model.py` | 31 min | 0.8633 | 0.8530 | 0.8157 | 0.8340 |
+
+- The times are from a desktop with a 20-thread CPU and no GPU. The random forest took about an hour on a laptop CPU, and the CNN-LSTM trained in 196 seconds (about 3 minutes) on an Apple GPU.
+- The CNN-LSTM's numbers come from Sam's Apple GPU run. Retraining it on another device gives close but different numbers (see [section 6](#6-cnn-lstm-sam-garcia)).
+- **Verified on 2026-12-11** by following this guide on a fresh copy of the project, on Windows 11 (Intel Core Ultra 7 265F, 20 logical CPUs, 32 GB RAM, no GPU) with Python 3.11.9. The data, logistic regression, SVM and random forest reproduced the numbers above exactly, and the evasion test on the included CNN-LSTM model reproduced the included results.
+
+## Before you start
+
+- **Python 3.11.** The results were verified with Python 3.11.9 and the library versions in step 1.
+- **A CPU is enough** for every model. A GPU only speeds up the CNN-LSTM.
+- **About 45 minutes** for everything on a CPU, most of it the CNN-LSTM and the random forest.
+- **About 3 GB of disk**, including 1.5 GB for the random forest's saved model.
+- **Internet access** to install the libraries and download the datasets (about 26 MB).
+- Run every command from the project's top folder, the one that contains `src/` and `data/`.
+
+## 1. Set up
+
+Unzip the project and open a terminal in the unzipped folder, the one that contains `src/`, `data/` and this README. Create a virtual environment there:
 
 ```
 python -m venv .venv
-.venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
-pip install -r requirements.txt
 ```
 
-`kagglehub` downloads public datasets without logging in. If a download is refused, set up a Kaggle API token as described in the kagglehub docs.
+Check that `python --version` shows 3.11 first. On Windows with several versions installed, `py -3.11 -m venv .venv` picks 3.11.
 
-## Running
+Activate the environment:
 
 ```
-python src/data_prep/data_prep.py     # download both datasets, write data/clean/urls.csv
-python src/data_prep/make_splits.py   # split urls.csv into train.csv / val.csv / test.csv
-python -m src.meelod.logistic_regression  # logistic regression: train, compare validation thresholds and score the test set
-python src/parsa/svm_model.py     # SVM on the 45 URL features: train, calibrate and pick the threshold on val, score test (under a minute on a CPU)
-python src/parsa/svm_error_analysis.py  # optional: the error breakdowns quoted in the report, from the saved model (under a minute)
-python src/parsa/tune_svm.py      # optional: grouped cross-validation for the SVM (about 90 minutes; its results are committed)
-python src/sam/cnn_lstm_model.py  # train and evaluate the tuned CNN-LSTM (about 3.5 minutes on an Apple GPU)
-python src/sam/tune_cnn_lstm.py   # optional: re-run the validation hyperparameter sweep
-python src/sam/evasion_benchmark.py  # run the synthetic typosquatting/spoofing stress test on results/cnn_lstm
+.venv\Scripts\Activate.ps1      # Windows PowerShell (Command Prompt: .venv\Scripts\activate.bat)
+source .venv/bin/activate       # macOS / Linux
 ```
 
-`data_prep.py` copies the raw CSVs into `data/raw/`. If they are already there, run `python src/data_prep/data_prep.py --no-download` to work offline.
+Install the libraries at the versions the results were verified with:
 
-Step-by-step instructions, with the output to expect:
-- [LOGISTIC_REGRESSION_REPRODUCTION.md](LOGISTIC_REGRESSION_REPRODUCTION.md) for logistic regression
-- [SVM_REPRODUCTION.md](SVM_REPRODUCTION.md) for the SVM
-- [CNN_LSTM_REPRODUCTION.md](CNN_LSTM_REPRODUCTION.md) for the CNN-LSTM
-- [RANDOM_FOREST_REPRODUCTION.md](RANDOM_FOREST_REPRODUCTION.md) for the Random Forest
+```
+pip install kagglehub==1.0.3 pandas==3.1.1 numpy==2.4.6 scipy==1.17.1 scikit-learn==1.9.1 joblib==1.6.0 matplotlib==3.11.2 tldextract==5.4.0 torch==2.15.0
+```
+
+- Only the CNN-LSTM needs `torch`. On Windows, pip installs PyTorch's CPU-only build. To train on an NVIDIA GPU there, install the CUDA build with the command on pytorch.org.
+- `pip install -r requirements.txt` also works, but it installs the newest versions, which can change the last digits of the results.
+- The four detailed guides list slightly different setups (the logistic regression's uses Python 3.12 or 3.14 and scikit-learn 1.10.0). This one environment reproduces all four models.
+
+## 2. Build the data
+
+```
+python src/data_prep/data_prep.py      # download both Kaggle datasets, write data/clean/urls.csv (about 20 s)
+python src/data_prep/make_splits.py    # split it by host into data/clean/train.csv, val.csv and test.csv (about 5 s)
+```
+
+Check the counts before going on. If they differ, your data differs, and so will every result:
+- `data_prep.py` should report `final: 725,326 unique URLs` (428,030 benign and 297,296 malicious).
+- `make_splits.py` should print 491,183 rows for train, 126,394 for val and 107,749 for test.
+
+Notes:
+- kagglehub downloads public datasets without logging in. If a download is refused, set up a Kaggle API token as described in the kagglehub documentation.
+- The results come from version 1 of both datasets, [sid321axn/malicious-urls-dataset](https://www.kaggle.com/datasets/sid321axn/malicious-urls-dataset) and [siddharthkumar25/malicious-and-benign-urls](https://www.kaggle.com/datasets/siddharthkumar25/malicious-and-benign-urls). `data_prep.py` downloads the latest version.
+- To work offline, put `malicious_phish.csv` and `urldata.csv` in `data/raw/` and run `python src/data_prep/data_prep.py --no-download`.
+- The data is not included in the project; these two scripts create it. All four models read the same three split files, so they are compared on the same URLs.
+
+## 3. Logistic regression (Meelod Hassan)
+
+```
+python -m src.meelod.logistic_regression
+```
+
+Run it as a module (`-m`) from the top folder. It takes about 20 seconds. The script fits the 45-feature extractor and `LogisticRegression` (C=1.0, up to 1,000 iterations) on `train`, compares six thresholds from 0.50 down to 0.25 on `val`, and scores `test` once at 0.45, the threshold with the best validation F1 (0.6080). It prints its results and writes no files. Its test results should read:
+
+```
+Final test results (107,749 URLs, threshold 0.45)
+Accuracy:  0.7413
+Precision: 0.7503
+Recall:    0.5773
+F1:        0.6526
+```
+
+It then prints the test predictions by original URL type (benign: 53,695 passed and 8,712 flagged) and the five strongest positive and negative feature weights. [LOGISTIC_REGRESSION_REPRODUCTION.md](LOGISTIC_REGRESSION_REPRODUCTION.md) shows how to score a URL of your own.
+
+## 4. Linear SVM (Parsa Sedighi)
+
+```
+python src/parsa/svm_model.py
+```
+
+This takes under a minute and up to 2.4 GB of memory. The script reads the settings chosen by cross-validation from `results/svm_tuning/best_params.json` (C=0.001, squared hinge loss and balanced class weights), fits the feature extractor and a `LinearSVC` on `train` (seed 42), fits Platt scaling and picks the threshold on `val`, and scores `test` once. These two lines of its output should match:
+
+```
+threshold chosen on validation: 0.42 (an SVM score of 0.037)
+TEST (threshold 0.42): acc 0.7447  precision 0.7542  recall 0.5835  F1 0.6580  FPR 0.1381  ROC-AUC 0.7934
+```
+
+It rewrites `results/svm/`: `metrics.json`, the figures (confusion matrix, ROC and precision-recall curves, calibration, feature weights), the error lists, `feature_weights.csv` and the saved model. A rerun changes only the timings in `metrics.json`.
+
+Optional:
+- `python src/parsa/svm_error_analysis.py` (about 5 s) rewrites `results/svm/error_analysis.txt`, the error breakdowns quoted in the report. It reads the included model, so it can also run before `svm_model.py`.
+- `python src/parsa/tune_svm.py` (about 90 minutes) reruns the 3-fold cross-validation, grouped by host, that chose the settings. Its results are included, so you don't need it. If you run it, run `svm_model.py` again afterwards.
+- `python src/parsa/svm_model.py --sample 5000` is a quick check on 5,000 URLs per split. It writes to `results/svm_smoke/`.
+
+[SVM_REPRODUCTION.md](SVM_REPRODUCTION.md) has more detail, including how to score your own URLs with the saved model.
+
+## 5. Random forest (Seth Blanchard)
+
+```
+python src/random_forest_model.py
+```
+
+This uses every CPU core and took about 11 minutes on a 20-thread desktop (about an hour on a laptop). The script runs the whole hyperparameter search. It tunes one setting at a time on `val` by cross-entropy loss (number of trees, maximum depth, minimum samples per split, minimum samples per leaf, maximum features) and carries each best value into the next stage, 23 forests in all. It then saves the best forest and scores `test`. The last lines it prints should be:
+
+```
+Best Hyperparameters: {'n_estimators': 601, 'max_depth': 25, 'min_samples_split': 4, 'min_samples_leaf': 1, 'max_features': 'sqrt', 'random_state': 42, 'n_jobs': -1}
+Best Model | Loss: 0.4452 | F1: 0.7101
+```
+
+These are validation scores. The test scores are written to `results/random_forest/random_forest_best.csv` rather than printed. Its `Test` row should read accuracy 0.8005, precision 0.8026, recall 0.6975, F1 0.7464 and log loss 0.4114.
+
+- The script appends its 23 search results to `results/random_forest/random_forest_hyperparameters.csv` instead of replacing the file. The 23 rows it adds at the end should match the first 23 rows under the header (some log losses differ in the 16th digit).
+- It saves the best forest as `results/random_forest/random_forest.joblib`. The file is 1.5 GB and not included in the project.
+
+## 6. CNN-LSTM (Sam Garcia)
+
+**Evasion stress test first.** Training overwrites the included model, so run the stress test before training to check the included results:
+
+```
+python src/sam/evasion_benchmark.py
+```
+
+This takes about 20 seconds. It perturbs 3,000 correctly classified test URLs per experiment (seed 2024) and writes `results/cnn_lstm/evasion.json` and `evasion_examples.csv`. With the included model it should print:
+
+```
+model cnn_lstm (both), threshold 0.49
+A/typo               n= 3000  flagged: 5.9%  mean prob change +0.044
+A/homoglyph          n= 3000  flagged: 12.7%  mean prob change +0.089
+A/spoof              n= 3000  flagged: 31.3%  mean prob change +0.244
+B/typo               n= 3000  still detected: 95.7%  mean prob change -0.014
+B/homoglyph          n= 3000  still detected: 97.3%  mean prob change +0.002
+B/benign_padding     n= 3000  still detected: 97.2%  mean prob change -0.001
+B/brand_prefix       n= 3000  still detected: 92.6%  mean prob change -0.053
+```
+
+The "A" experiments turn benign URLs into look-alikes (the share flagged). The "B" experiments disguise malicious URLs (the share still detected).
+
+**Train and evaluate:**
+
+```
+python src/sam/cnn_lstm_model.py
+```
+
+The script picks the device itself: an NVIDIA GPU, then an Apple GPU, then the CPU (`--device cpu`, `cuda` or `mps` forces one). It trains the tuned configuration, the character branch plus the 45 features, for up to 6 epochs with early stopping on validation F1 (patience 2) and seed 42. It then picks the threshold on `val`, scores `test` once and rewrites `results/cnn_lstm/` (`metrics.json`, `history.csv`, `model.pt` and the error lists). Training took 196 seconds on Sam's Apple GPU and 28 minutes on the 20-thread CPU, where the whole run took 31 minutes. Sam's run printed:
+
+```
+TEST (threshold 0.49): acc 0.8633  precision 0.8530  recall 0.8157  F1 0.8340  FPR 0.1021
+```
+
+Training a neural network does not give the same result on different devices: with the same seed, a CPU, an NVIDIA GPU and an Apple GPU produce different random numbers and slightly different arithmetic. On the CPU desktop, the same command printed:
+
+```
+TEST (threshold 0.58): acc 0.8725  precision 0.8471  recall 0.8504  F1 0.8487  FPR 0.1115
+```
+
+Expect numbers close to the included ones, but not the same. To get the included model and results back, copy `results/cnn_lstm/` from the zip again.
+
+Optional:
+- `python src/sam/cnn_lstm_model.py --sample 5000` is a quick check on 5,000 URLs per split. It writes to `results/cnn_lstm_smoke/`.
+- `python src/sam/tune_cnn_lstm.py` reruns the validation sweep that chose the configuration: 16 training runs, about an hour on Sam's Apple GPU and much longer on a CPU. Its results are included in `results/cnn_lstm_tuning/`.
+
+## 7. Check your results
+
+The printed output is the main check: compare it with the expected output in sections 3 to 6. The SVM, random forest and CNN-LSTM scripts also rewrite the included results in `results/`. To compare those files, unzip a second copy of the project somewhere else and open the two versions side by side. After all the steps above, expect:
+- `results/svm/metrics.json`: only the timing lines differ.
+- `results/random_forest/random_forest_best.csv`: the same. `random_forest_hyperparameters.csv` has 23 new rows at the end (see [section 5](#5-random-forest-seth-blanchard)).
+- `results/cnn_lstm/evasion.json` and `evasion_examples.csv`, if you ran the stress test before training: the same rates as in section 6. The stored probabilities differ only from about the 8th digit, because CPU and GPU arithmetic differ.
+- `results/cnn_lstm/metrics.json`, `history.csv`, `model.pt` and the error lists: changed by retraining (see [section 6](#6-cnn-lstm-sam-garcia)).
+- `results/random_forest/random_forest.joblib`: a new file, not in the zip.
+- The logistic regression writes no files.
+
+To get every included result back, unzip the project again.
+
+## 8. If your numbers differ
+
+- **Different counts in step 2:** your data differs, probably because a Kaggle dataset has a new version.
+- **Different last digits for the logistic regression, SVM or random forest:** other library versions. Use the versions in step 1. In particular, `src/data_prep/url_features.py` finds top-level domains with the list of domain endings that ships with tldextract, so another tldextract version can split some hosts differently.
+- **`baseline (no best_params.json yet)` in the SVM's output:** `results/svm_tuning/best_params.json` is missing, so the SVM falls back to C=1.
+- **Different CNN-LSTM numbers:** expected on another device (see [section 6](#6-cnn-lstm-sam-garcia)).
+- **`ModuleNotFoundError: No module named 'src'`:** run the logistic regression from the top folder, as a module: `python -m src.meelod.logistic_regression`.
+- **PowerShell refuses to run `Activate.ps1`:** run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that window, then activate again.
+- **A changed feature extractor:** every model uses `src/data_prep/url_features.py` exactly as included in the zip. If you edited it, take it from the zip again.
+
+## Detailed guides
+
+Each model's own guide has more detail:
+- [LOGISTIC_REGRESSION_REPRODUCTION.md](LOGISTIC_REGRESSION_REPRODUCTION.md): scoring a URL of your own. Its commands are for macOS and Linux.
+- [SVM_REPRODUCTION.md](SVM_REPRODUCTION.md): using the saved model, and the machine and versions behind the results.
+- [RANDOM_FOREST_REPRODUCTION.md](RANDOM_FOREST_REPRODUCTION.md): the output files.
+- [CNN_LSTM_REPRODUCTION.md](CNN_LSTM_REPRODUCTION.md): device options and the output files.
+
+The guides were written for a copy cloned from GitHub. You don't need git: skip their `git clone` and `cd ml_course_project_3` lines, and run the rest from the unzipped folder.
+
+## Project layout
+
+```
+data/raw/                          downloaded CSVs (created by step 2)
+data/clean/                        urls.csv and the train / val / test splits (created by step 2)
+src/data_prep/data_prep.py         download, label unification, URL normalisation, deduplication
+src/data_prep/make_splits.py       train / val / test split by host
+src/data_prep/url_features.py      the 45 URL features (fitted on train), used by all four models
+src/meelod/logistic_regression.py  logistic regression: validation thresholds, test results
+src/meelod/check_labels.py         early check of the raw labels (not used by the models)
+src/meelod/prepare_urls.py         early URL cleaning (not used by the models)
+src/parsa/svm_model.py             linear SVM: train, calibrate and pick the threshold on val, score test
+src/parsa/tune_svm.py              grouped cross-validation for the SVM, train split only
+src/parsa/svm_figures.py           figures for the SVM (used by svm_model.py and tune_svm.py)
+src/parsa/svm_error_analysis.py    error breakdowns behind the SVM discussion (reads the saved model)
+src/random_forest_model.py         random forest: hyperparameter search on val, test results
+src/sam/cnn_lstm_model.py          CNN-LSTM model (char, features, or both)
+src/sam/tune_cnn_lstm.py           validation-only hyperparameter sweep for the CNN-LSTM
+src/sam/evasion_benchmark.py       synthetic typosquatting and domain-spoofing stress test
+results/svm/                       final SVM outputs: metrics.json, figures, error lists, feature weights,
+                                   error_analysis.txt and the saved model, svm_model.joblib
+results/svm_tuning/                cross-validation results for the SVM (cv_results.csv, best_params.json, cv_f1.png)
+results/random_forest/             random_forest_best.csv (the best forest on val and test) and
+                                   random_forest_hyperparameters.csv (every step of the search)
+results/cnn_lstm/                  final tuned CNN-LSTM outputs (metrics.json, history.csv, model.pt, error lists, evasion.json)
+results/cnn_lstm_char_baseline/    initial untuned character-only baseline run
+results/cnn_lstm_tuning/           tuning.csv, tuning.log and best_config.json from the validation sweep
+*_REPRODUCTION.md                  the four detailed guides
+```
+
+---
+
+The sections below describe the data and the models in more detail.
 
 ## Data
 
@@ -88,38 +311,12 @@ After deduplication, `malicious_benign_urls` contributes almost only malicious U
 - Hosts are assigned by a hash of the host name (70/15/15 of hosts), so the split is the same on every machine, and there is no seed to agree on. Row shares differ a little from 70/15/15 because hosts have different numbers of URLs.
 - Tune on `val`. Use `test` only for final numbers.
 
-## Layout
-
-```
-data/raw/        downloaded CSVs (not committed)
-data/clean/      urls.csv, the merged dataset (not committed)
-src/data_prep/data_prep.py download, label unification, merge
-src/data_prep/make_splits.py train / val / test split by host
-src/data_prep/url_features.py 45 URL features from the proposal (fit on train, used by the CNN-LSTM and the SVM)
-src/parsa/svm_model.py linear SVM on the 45 URL features: train, calibrate and pick the threshold on val, score test
-src/parsa/tune_svm.py  grouped cross-validation for the SVM, train split only
-src/parsa/svm_figures.py figures for the SVM (used by svm_model.py and tune_svm.py)
-src/parsa/svm_error_analysis.py error breakdowns behind the SVM discussion (reads the saved model)
-src/sam/cnn_lstm_model.py CNN-LSTM model (char, features, or both)
-src/sam/tune_cnn_lstm.py validation-only hyperparameter sweep for CNN-LSTM
-src/sam/evasion_benchmark.py synthetic typosquatting and domain-spoofing stress test
-results/svm/     final SVM outputs: metrics.json, figures, error lists, feature weights, error_analysis.txt
-                 and the saved model, svm_model.joblib
-results/svm_tuning/ cross-validation results for the SVM (cv_results.csv, best_params.json, cv_f1.png)
-results/cnn_lstm/ final tuned CNN-LSTM outputs (metrics.json, history.csv, model.pt, error lists, evasion.json)
-results/cnn_lstm_char_baseline/ initial untuned character-only baseline run
-results/cnn_lstm_tuning/ tuning.csv and best_config.json from the validation sweep
-report/          LaTeX sections for data preparation and the SVM, and their BibTeX references
-SVM_REPRODUCTION.md step-by-step instructions to reproduce the SVM results
-CNN_LSTM_REPRODUCTION.md step-by-step instructions to reproduce the CNN-LSTM results
-```
-
 ## CNN-LSTM model
 
-`src/cnn_lstm_model.py` (PyTorch) reads `train.csv`, `val.csv` and `test.csv` and writes to `results/cnn_lstm/`. `--sample 5000` runs a quick smoke test and writes to `results/cnn_lstm_smoke/` (not committed). It supports `--input char`, `--input features` (the 45 proposal features in `src/url_features.py`), and `--input both` (both branches concatenated before the output layer).
+`src/sam/cnn_lstm_model.py` (PyTorch) reads `train.csv`, `val.csv` and `test.csv` and writes to `results/cnn_lstm/`. `--sample 5000` runs a quick smoke test and writes to `results/cnn_lstm_smoke/` (not included). It supports `--input char`, `--input features` (the 45 proposal features in `src/data_prep/url_features.py`), and `--input both` (both branches concatenated before the output layer).
 
 - **Tuned configuration (`input=both`):** combines the character-level branch (normalised `url`, cut at 200 characters, embedding dim 64) and the 45-feature branch (20 numeric/ratio/indicator features + top-25 TLD one-hot fitted on `train`). Each branch runs Conv1D (128 filters, width 5) + max-pool → Conv1D (width 3) + max-pool → bidirectional LSTM (128) → max over time, followed by dropout (0.3) and a linear output layer (674,881 parameters).
-- **Training & tuning:** AdamW, lr 1e-3, batch 512, at most 6 epochs, early stopping on validation F1 (patience 2), seed 42. Hyperparameters were selected on `val` via `src/tune_cnn_lstm.py` (Stage 1 compared `char` 0.8193, `features` 0.7143, and `both` 0.8200 val F1; Stage 2 tuned kernel, hidden, channels, lr, dropout, max_len, and embed_dim, reaching 0.8276 val F1). The decision threshold is chosen on `val`, and `test` is used once for the final numbers.
+- **Training & tuning:** AdamW, lr 1e-3, batch 512, at most 6 epochs, early stopping on validation F1 (patience 2), seed 42. Hyperparameters were selected on `val` via `src/sam/tune_cnn_lstm.py` (Stage 1 compared `char` 0.8193, `features` 0.7143, and `both` 0.8200 val F1; Stage 2 tuned kernel, hidden, channels, lr, dropout, max_len, and embed_dim, reaching 0.8276 val F1). The decision threshold is chosen on `val`, and `test` is used once for the final numbers.
 
 ### Results (test split, 107,749 URLs, threshold 0.49)
 
@@ -138,7 +335,7 @@ Compared with the untuned character-only baseline (`results/cnn_lstm_char_baseli
 
 `false_positives.csv` and `false_negatives.csv` hold the 200 most confident errors. Benign URLs flagged as malicious are mostly CMS-style paths such as `index.php?option=com_content&view=article&id=...`. Missed phishing and malware URLs are often ordinary-looking news and blog URLs (for example cbsnews.com article paths) whose labels are hard to predict from the text of the URL alone.
 
-### Evasion stress test (`src/evasion_benchmark.py`)
+### Evasion stress test (`src/sam/evasion_benchmark.py`)
 
 Synthetic perturbations on 3,000 test URLs per experiment (seed 2024, `results/cnn_lstm/evasion.json`):
 
@@ -147,7 +344,7 @@ Synthetic perturbations on 3,000 test URLs per experiment (seed 2024, `results/c
 
 ## SVM model
 
-`src/parsa/svm_model.py` (scikit-learn) reads `train.csv`, `val.csv` and `test.csv` and writes to `results/svm/`. It takes its settings from `results/svm_tuning/best_params.json`, which is committed, so the cross-validation does not have to be run first. `--sample 5000` runs a quick smoke test and writes to `results/svm_smoke/` (not committed). The saved model, `results/svm/svm_model.joblib` (2.4 KB), is committed, like the CNN-LSTM's `model.pt`. It holds the fitted feature extractor, the calibrated SVM and the threshold, and `src/parsa/svm_error_analysis.py` reads it. It is a pickle of scikit-learn objects, so load it with scikit-learn 1.9.1; `svm_model.py` rebuilds it. To reproduce the results, or to score your own URLs with the saved model, follow [SVM_REPRODUCTION.md](SVM_REPRODUCTION.md).
+`src/parsa/svm_model.py` (scikit-learn) reads `train.csv`, `val.csv` and `test.csv` and writes to `results/svm/`. It takes its settings from `results/svm_tuning/best_params.json`, which is included, so the cross-validation does not have to be run first. `--sample 5000` runs a quick smoke test and writes to `results/svm_smoke/` (not included). The saved model, `results/svm/svm_model.joblib` (2.4 KB), is included, like the CNN-LSTM's `model.pt`. It holds the fitted feature extractor, the calibrated SVM and the threshold, and `src/parsa/svm_error_analysis.py` reads it. It is a pickle of scikit-learn objects, so load it with scikit-learn 1.9.1; `svm_model.py` rebuilds it. To reproduce the results, or to score your own URLs with the saved model, follow [SVM_REPRODUCTION.md](SVM_REPRODUCTION.md).
 
 - **Features:** the proposal's 45 URL features, computed by `src/data_prep/url_features.py`, the same extractor the CNN-LSTM uses, unchanged. There are 20 measurements of the normalised `url`: 5 lengths, 3 counts, the digit and special-character ratios of the domain, subdomains, path and query, and 4 indicators. The other 25 columns one-hot encode the 25 most common top-level domains in `train`. The lengths and counts are log-transformed (log1p), and every column is standardised with the mean and standard deviation of `train`, so each SVM weight is the change in score per standard deviation. `has_http` and `has_https` are 1 for only 96 training URLs, all malicious, and for no `val` or `test` URL, because `data_prep.py` removes the scheme. They are kept so that the SVM uses exactly the proposal's 45 features.
 - **Model:** `LinearSVC` (liblinear) with C=0.001, squared hinge loss and balanced class weights, seed 42. It converges in 5 iterations.
@@ -234,5 +431,4 @@ Because `test` has the same noise, a model that learns it scores higher on test.
 
 ## Libraries
 
-**Libraries.** The data preparation and the SVM use pandas, numpy, scikit-learn (`LinearSVC`, Platt calibration, grouped cross-validation, metrics), tldextract (through `src/data_prep/url_features.py`, to split a host into subdomain, domain and top-level domain), matplotlib (figures), joblib (saving the model) and kagglehub (downloading the datasets). The versions used for the SVM are under "Hardware and versions" above, and the references are in `report/svm_references.bib`. The CNN-LSTM also uses PyTorch.
-
+The data preparation and the models use pandas and numpy, scikit-learn (`LogisticRegression`, `LinearSVC` with Platt calibration and grouped cross-validation, `RandomForestClassifier`, and the metrics), PyTorch (the CNN-LSTM), tldextract (through `src/data_prep/url_features.py`, to split a host into subdomain, domain and top-level domain), matplotlib (the SVM's figures), joblib (saving the SVM and the random forest) and kagglehub (downloading the datasets). The versions are in [step 1](#1-set-up), and the references are in the report.
